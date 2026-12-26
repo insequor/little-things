@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f5ef" />
+    <meta name="description" content="A flexible activity tracking experiment." />
+    <title>Recurmania — Activities</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Activities home">
+          <span class="brand-mark" aria-hidden="true">↻</span>
+          <span>recurmania</span>
+        </a>
+        <nav class="top-actions" aria-label="Data actions">
+          <button id="reset-data" class="button button-quiet" type="button">Reset demo</button>
+          <button id="export-data" class="button button-quiet" type="button">Export</button>
+          <label class="button button-quiet import-button">
+            Import
+            <input id="import-data" type="file" accept="application/json" />
+          </label>
+        </nav>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">Activity spike</p>
+            <h1>Track what <em>matters.</em></h1>
+          </div>
+          <div class="intro-actions">
+            <button id="add-session-header" class="button button-secondary" type="button">
+              <span aria-hidden="true">＋</span> Log session
+            </button>
+            <button id="add-activity" class="button button-primary" type="button">
+              <span aria-hidden="true">＋</span> New activity
+            </button>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Activity summary">
+          <article class="summary-card">
+            <span class="summary-label">Activities</span>
+            <strong id="activity-count">0</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Sessions this week</span>
+            <strong id="week-count">0</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Goals met</span>
+            <strong id="goal-count">0 / 0</strong>
+          </article>
+        </section>
+
+        <section class="section-heading">
+          <div>
+            <p class="eyebrow">Your practice</p>
+            <h2>Activities</h2>
+          </div>
+          <label class="search-box">
+            <span class="sr-only">Search activities</span>
+            <input id="activity-search" type="search" placeholder="Search activities" />
+          </label>
+        </section>
+
+        <div id="activity-grid" class="activity-grid" aria-live="polite"></div>
+
+        <section class="recent-section">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Latest entries</p>
+              <h2>Recent sessions</h2>
+            </div>
+            <button id="add-session" class="button button-secondary" type="button">Log session</button>
+          </div>
+          <div id="recent-sessions" class="session-list" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="activity-dialog" class="dialog">
+      <form id="activity-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Activity definition</p>
+            <h2 id="activity-dialog-title">New activity</h2>
+          </div>
+          <button class="icon-button" type="button" data-close="activity-dialog" aria-label="Close">×</button>
+        </div>
+        <input id="activity-id" type="hidden" />
+        <label class="field">
+          <span>Name</span>
+          <input id="activity-name" maxlength="60" placeholder="Rowing" required />
+        </label>
+        <label class="field">
+          <span>Tags <small>comma-separated</small></span>
+          <input id="activity-tags" maxlength="120" placeholder="sport, endurance" />
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>Field name</span>
+            <input id="field-name" maxlength="60" placeholder="Distance" />
+          </label>
+          <label class="field">
+            <span>Type</span>
+            <select id="field-type">
+              <option value="number">Number</option>
+              <option value="duration">Duration</option>
+              <option value="text">Text</option>
+              <option value="boolean">Boolean</option>
+              <option value="datetime">Date/time</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Unit <small>optional</small></span>
+            <input id="field-unit" maxlength="12" placeholder="km" />
+          </label>
+        </div>
+        <label class="check-row">
+          <input id="field-required" type="checkbox" />
+          <span>Field is required</span>
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>Weekly goal field <small>optional</small></span>
+            <select id="goal-field"><option value="">No goal</option></select>
+          </label>
+          <label class="field">
+            <span>Weekly target</span>
+            <input id="goal-target" type="number" min="0" step="0.1" placeholder="20" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Rule <small>for example: duration >= 5 min</small></span>
+          <input id="activity-rule" maxlength="120" placeholder="duration >= 5 min" />
+        </label>
+        <div class="dialog-actions">
+          <button class="button button-quiet" type="button" data-close="activity-dialog">Cancel</button>
+          <button class="button button-primary" type="submit">Save activity</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="session-dialog" class="dialog">
+      <form id="session-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">Session</p>
+            <h2 id="session-dialog-title">Log activity</h2>
+          </div>
+          <button class="icon-button" type="button" data-close="session-dialog" aria-label="Close">×</button>
+        </div>
+        <input id="session-id" type="hidden" />
+        <div class="field-grid">
+          <label class="field">
+            <span>Activity</span>
+            <select id="session-activity" required></select>
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input id="session-date" type="date" required />
+          </label>
+          <label class="field">
+            <span>Start time</span>
+            <input id="session-time" type="time" required />
+          </label>
+          <label class="field">
+            <span>Duration <small>minutes</small></span>
+            <input id="session-duration" type="number" min="0" step="1" required />
+          </label>
+        </div>
+        <div id="custom-fields" class="custom-fields"></div>
+        <label class="field">
+          <span>Journal note <small>optional</small></span>
+          <textarea id="session-note" rows="3" maxlength="500" placeholder="How did it feel?"></textarea>
+        </label>
+        <div id="rule-preview" class="rule-preview" aria-live="polite"></div>
+        <div class="dialog-actions">
+          <button class="button button-quiet" type="button" data-close="session-dialog">Cancel</button>
+          <button class="button button-primary" type="submit">Save session</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

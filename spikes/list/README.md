@@ -1,6 +1,6 @@
-# List / Pike / List
+# List spike
 
-An isolated prototype for keeping personal notes and small images, served at `/spikes/list/`. Its source stays isolated under `spikes/list/pike/list/`. It uses vanilla JavaScript, Vite, Microsoft sign-in, and each signed-in user's private OneDrive app folder. GitHub Pages serves the static app; it does not store user data.
+An isolated prototype for keeping personal notes and small images, served at `/spikes/list/`. Its source is isolated under `spikes/list/`. It uses vanilla JavaScript, Vite, Microsoft sign-in, and each signed-in user's private OneDrive app folder. GitHub Pages serves the static app; it does not store user data.
 
 ## Run locally
 
