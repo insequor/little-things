@@ -28,18 +28,26 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 
 ## 2026-12-07 — Spike route and repository layout
 
-- Keep the future main app separate from experiments: reserve `app/` for the main application and place prototypes under `spikes/<area>/<name>/`.
-- The current List prototype source is isolated under `spikes/list/pike/list/` and deployed at `/spikes/list/` on the GitHub Pages site.
-- The site build publishes both spike artifacts and the shared callback page at `/auth/redirect.html`.
+- Keep the future main app separate from experiments: reserve `app/` for the main application and place each prototype under `spikes/<experiment>/`.
+- The public route and source experiment folder should use the same experiment name, for example `/spikes/list/` and `/spikes/activities/`.
+- Pike is not part of the experiment convention. The existing List prototype source is at `spikes/list/` and is deployed at `/spikes/list/`.
+- The site build publishes spike artifacts and one shared callback page at `/auth/redirect.html`.
 
 ## 2026-12-07 — Public repository for GitHub Pages
 
 - The user chose to make the GitHub repository public to enable GitHub Pages on the current plan.
 - Keep user content out of the repository and static-site build. Per-user app data remains in OneDrive; the client ID is public configuration, and no secret is committed.
-- Pages is enabled with GitHub Actions. Its initial List / Pike / List route has been superseded by the user's requested `/spikes/list/` route.
+- Pages is enabled with GitHub Actions. Pike is not part of the experiment naming convention; the initial List prototype is served at `/spikes/list/`.
 
 ## 2026-12-08 — Shared MSAL redirect bridge
 
 - Use MSAL Browser v5 and its dedicated redirect bridge to support popup authentication safely with current Entra COOP behavior.
 - Publish one callback at `/auth/redirect.html`; all spikes share this production redirect URI. Local development uses `http://localhost:5173/auth/redirect.html`.
 - The callback is a static browser page, not a backend or shared token service. Each spike continues to authenticate with the same Entra SPA registration and its own MSAL instance.
+
+## 2026-12-09 — Activities spike scope
+
+- Build an exploratory Activities spike at `/spikes/activities/`, isolated in `spikes/activities/` and implemented with the existing static Vite stack.
+- Keep the MVP deliberately lightweight: demonstrate activity definitions, session logging, a weekly numeric goal, a simple rule preview, and a dashboard.
+- Use browser local storage and seeded sample data so the interaction can be tried without authentication. JSON export/import is included for convenience.
+- Keep evaluation deterministic. Defer OneDrive sync, AI, cross-activity rules, and production-grade validation until the prototype helps clarify what is useful.

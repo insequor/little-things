@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const repositoryRoot = fileURLToPath(new URL('.', import.meta.url));
-const spikeRoot = resolve(repositoryRoot, 'spikes/list/pike/list');
+const spikeRoot = resolve(repositoryRoot, 'spikes/list');
 const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1];
 const siteBase = process.env.GITHUB_ACTIONS === 'true' && repositoryName ? `/${repositoryName}/` : '/';
 const pagesBase = `${siteBase}spikes/list/`;
