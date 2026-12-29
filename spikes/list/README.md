@@ -24,9 +24,16 @@ Grant the delegated Microsoft Graph permission `Files.ReadWrite.AppFolder`. Set 
 
 The shared redirect page is emitted at the site root by the Vite build and contains only MSAL's redirect bridge. Keep it as the redirect URI for future spikes; their application pages do not need individual Entra registrations.
 
+## Photo capture
+
+On supported browsers, choose **Take a photo** to open the in-page camera and attach a captured JPEG directly to the note without first saving it to the camera roll. Camera access requires HTTPS (localhost is also treated as secure) and the user's permission. If camera access is unsupported, denied, or unavailable, use **Choose a photo** or **Choose from Photos or files** instead. Captures are resized to a maximum 2048-pixel edge before using the existing OneDrive image upload flow.
+
+Physical-device validation on current iOS Safari and Android Chrome is still required; no device/browser versions have been verified for this change yet. The camera preview, permission prompts, and fallback picker should be checked on both platforms before considering mobile support validated.
+
 ## Prototype limits
 
 - Images are limited to 4 MB per upload.
+- This implementation has not yet been verified on physical iOS or Android devices.
 - Removing a note does not yet delete its image file from OneDrive.
 - Notes share one JSON file, so concurrent edits across tabs/devices are not conflict-safe.
 - This spike is intentionally independent from the future main app. Promote reusable ideas only after recording the decision in the shared docs.

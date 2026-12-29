@@ -70,8 +70,11 @@
               <textarea id="entry-notes" name="notes" rows="2" maxlength="500" placeholder="Add a little context"></textarea>
             </label>
             <div class="form-footer">
+              <button id="open-camera" class="button button-camera" type="button">
+                <span aria-hidden="true">◎</span> Take a photo
+              </button>
               <label class="upload-control" for="entry-image">
-                <span aria-hidden="true">＋</span> Add an image
+                <span aria-hidden="true">＋</span> Choose a photo
                 <input id="entry-image" name="image" type="file" accept="image/*" />
               </label>
               <span id="file-name" class="file-name">No image selected</span>
@@ -85,6 +88,20 @@
           </div>
           <div id="entries-list" class="entries-list" aria-live="polite"></div>
         </section>
+
+        <dialog id="camera-dialog" class="camera-dialog" aria-labelledby="camera-title" aria-describedby="camera-description">
+          <div class="camera-dialog-header">
+            <h2 id="camera-title">Take a meal photo</h2>
+            <button id="close-camera" class="button button-quiet" type="button">Close</button>
+          </div>
+          <p id="camera-description" class="camera-description">Your photo is captured in this page and attached to your note. It is not saved to your camera roll first.</p>
+          <video id="camera-preview" class="camera-preview" autoplay playsinline muted aria-label="Live camera preview"></video>
+          <p id="camera-status" class="camera-status" role="status" aria-live="polite">Starting camera…</p>
+          <div class="camera-actions">
+            <button id="capture-photo" class="button button-primary" type="button" disabled>Take photo</button>
+            <button id="choose-photo" class="button button-quiet" type="button">Choose from Photos or files</button>
+          </div>
+        </dialog>
 
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
       </main>

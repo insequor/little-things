@@ -72,11 +72,23 @@ h1 em { color: #617b5b; font-weight: 500; }
 .field textarea { resize: vertical; }
 .field input:focus, .field textarea:focus { border-color: #9bae98; box-shadow: 0 0 0 3px #8aa17e1c; }
 .form-footer { display: flex; align-items: center; gap: 13px; }
+.button-camera { display: inline-flex; align-items: center; gap: 7px; color: var(--green); background: #e9eee7; }
+.button-camera:hover { background: #dfe8dc; }
+.button-camera span { font-size: 17px; }
 .upload-control { display: inline-flex; align-items: center; gap: 6px; color: var(--green); cursor: pointer; font-size: 12px; font-weight: 600; }
 .upload-control span { font-size: 18px; }
 .upload-control input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .upload-control:focus-within { outline: 2px solid #9bae98; outline-offset: 3px; }
 .file-name { flex: 1; overflow: hidden; color: #92988f; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.camera-dialog { width: min(580px, calc(100% - 24px)); max-height: 90vh; max-height: 90dvh; padding: 22px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); box-shadow: 0 20px 70px #17231b55; }
+.camera-dialog::backdrop { background: #17231bcc; }
+.camera-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.camera-dialog-header h2 { margin: 0; font-family: var(--serif); font-size: 25px; font-weight: 500; }
+.camera-description { margin: 10px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.camera-preview { display: block; width: 100%; max-height: 58vh; max-height: 58dvh; aspect-ratio: 4 / 3; border-radius: 7px; background: #17231b; object-fit: contain; }
+.camera-status { min-height: 36px; margin: 12px 0 0; color: #61785f; font-size: 12px; line-height: 1.5; }
+.camera-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.camera-actions .button { min-height: 44px; }
 .empty-state { display: flex; min-height: 132px; align-items: center; justify-content: center; gap: 12px; border: 1px dashed #dfe4da; border-radius: 8px; color: #818a7d; font-size: 13px; }
 .empty-state p { margin: 0; }
 .empty-icon { color: #8da381; font-size: 22px; }
@@ -111,6 +123,11 @@ h1 em { color: #617b5b; font-weight: 500; }
   .entry-form { padding: 17px; }
   .form-footer { flex-wrap: wrap; }
   .file-name { min-width: 100px; }
+  .button-camera { min-height: 44px; }
+  .camera-dialog { padding: 17px; }
+  .camera-dialog-header h2 { font-size: 22px; }
+  .camera-actions { flex-direction: column; }
+  .camera-actions .button { justify-content: center; }
   .entry-card { grid-template-columns: 1fr auto; gap: 11px; }
   .entry-image { grid-column: 1; grid-row: 2; }
   .button-remove { grid-column: 2; grid-row: 1; }

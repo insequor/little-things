@@ -20,6 +20,12 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 - The frontend must validate all Graph response and upload failures; there is no server-side enforcement layer.
 - Shared data, stronger multi-device conflict handling, or larger uploads may require a backend or a different storage design.
 
+## 2026-12-29 — Direct mobile photo capture
+
+- The List spike uses an in-page `getUserMedia` camera preview to capture a JPEG directly in the browser, then passes that image through the existing OneDrive upload path without a camera-roll save.
+- Keep the existing photo/file picker as the fallback for unsupported browsers, unavailable cameras, or denied permission. Do not rely on the HTML `capture` hint as the only camera path.
+- Camera access requires a secure context and explicit user permission; physical iOS Safari and Android Chrome verification remains outstanding.
+
 ## 2026-12-07 — GitHub Pages hosting
 
 - **Supersedes the initial GitLab Pages hosting choice:** the source repository is `insequor/recurmania` on GitHub, and the user confirmed GitHub Pages as the deployment target.

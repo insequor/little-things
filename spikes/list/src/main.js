@@ -14,6 +14,13 @@ const elements = {
   notes: document.querySelector('#entry-notes'),
   image: document.querySelector('#entry-image'),
   fileName: document.querySelector('#file-name'),
+  openCamera: document.querySelector('#open-camera'),
+  cameraDialog: document.querySelector('#camera-dialog'),
+  closeCamera: document.querySelector('#close-camera'),
+  cameraPreview: document.querySelector('#camera-preview'),
+  cameraStatus: document.querySelector('#camera-status'),
+  capturePhoto: document.querySelector('#capture-photo'),
+  choosePhoto: document.querySelector('#choose-photo'),
   addEntry: document.querySelector('#add-entry'),
   entryCount: document.querySelector('#entry-count'),
   emptyState: document.querySelector('#empty-state'),
@@ -22,10 +29,114 @@ const elements = {
 };
 
 let entries = [];
+let selectedPhoto;
+let cameraStream;
+let cameraRequestId = 0;
 
 function showStatus(message, isError = false) {
   elements.status.textContent = message;
   elements.status.classList.toggle('is-error', isError);
+}
+
+function stopCamera() {
+  cameraRequestId += 1;
+  if (cameraStream) {
+    for (const track of cameraStream.getTracks()) track.stop();
+    cameraStream = undefined;
+  }
+  elements.cameraPreview.pause();
+  elements.cameraPreview.srcObject = null;
+  elements.capturePhoto.disabled = true;
+}
+
+function cameraErrorMessage(error) {
+  if (!window.isSecureContext) {
+    return 'Camera access needs a secure HTTPS page (or localhost). Choose a photo from your device instead.';
+  }
+  if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+    return 'Camera permission was denied or dismissed. Allow camera access in this site’s browser settings, or choose a photo instead.';
+  }
+  if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+    return 'No camera was found on this device. Choose a photo from Photos or files instead.';
+  }
+  if (error.name === 'SecurityError') {
+    return 'This page cannot access the camera. Open it over HTTPS and allow camera access, or choose a photo instead.';
+  }
+  if (error.name === 'NotReadableError' || error.name === 'AbortError') {
+    return 'The camera is busy or unavailable. Close other apps using it, or choose a photo instead.';
+  }
+  return 'The camera could not be started. Check browser camera permissions, or choose a photo instead.';
+}
+
+function updateCameraPreviewState() {
+  if (!cameraStream || !elements.cameraPreview.videoWidth) return;
+  elements.capturePhoto.disabled = false;
+  elements.cameraStatus.textContent = 'Camera ready. Frame your meal, then take a photo.';
+}
+
+async function openCamera() {
+  if (elements.cameraDialog.open) return;
+  elements.cameraDialog.showModal();
+  elements.capturePhoto.disabled = true;
+
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    elements.cameraStatus.textContent = cameraErrorMessage(new Error('Camera API unavailable'));
+    return;
+  }
+
+  const requestId = ++cameraRequestId;
+  elements.cameraStatus.textContent = 'Requesting camera permission…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } },
+    });
+    if (requestId !== cameraRequestId || !elements.cameraDialog.open) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+
+    cameraStream = stream;
+    elements.cameraPreview.srcObject = stream;
+    await elements.cameraPreview.play();
+    if (requestId === cameraRequestId) updateCameraPreviewState();
+  } catch (error) {
+    if (requestId !== cameraRequestId || !elements.cameraDialog.open) return;
+    stopCamera();
+    elements.cameraStatus.textContent = cameraErrorMessage(error);
+  }
+}
+
+async function capturePhoto() {
+  const video = elements.cameraPreview;
+  if (!cameraStream || !video.videoWidth || !video.videoHeight) return;
+
+  elements.capturePhoto.disabled = true;
+  elements.cameraStatus.textContent = 'Capturing photo…';
+  try {
+    const maxDimension = 2048;
+    const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('The camera photo could not be created.');
+
+    selectedPhoto = new File([blob], `meal-photo-${Date.now()}.jpg`, {
+      type: blob.type || 'image/jpeg',
+      lastModified: Date.now(),
+    });
+    elements.image.value = '';
+    elements.fileName.textContent = selectedPhoto.name;
+    stopCamera();
+    elements.cameraDialog.close();
+    showStatus('Photo captured and ready to upload with your note.');
+  } catch (error) {
+    elements.cameraStatus.textContent = `${error.message} You can still choose a photo instead.`;
+    elements.capturePhoto.disabled = !cameraStream;
+  }
 }
 
 function setSignedIn(account) {
@@ -147,7 +258,22 @@ elements.authButton.addEventListener('click', async () => {
 elements.welcomeSignin.addEventListener('click', handleSignIn);
 
 elements.image.addEventListener('change', () => {
-  elements.fileName.textContent = elements.image.files[0]?.name || 'No image selected';
+  const file = elements.image.files[0];
+  if (file) {
+    selectedPhoto = file;
+    elements.fileName.textContent = file.name;
+  }
+});
+
+elements.openCamera.addEventListener('click', openCamera);
+elements.closeCamera.addEventListener('click', () => elements.cameraDialog.close());
+elements.cameraDialog.addEventListener('close', stopCamera);
+elements.cameraPreview.addEventListener('canplay', updateCameraPreviewState);
+elements.capturePhoto.addEventListener('click', capturePhoto);
+elements.choosePhoto.addEventListener('click', () => {
+  stopCamera();
+  elements.cameraDialog.close();
+  elements.image.click();
 });
 
 elements.form.addEventListener('submit', async (event) => {
@@ -158,8 +284,7 @@ elements.form.addEventListener('submit', async (event) => {
   elements.addEntry.disabled = true;
   showStatus('Saving your note…');
   try {
-    const file = elements.image.files[0];
-    const image = file ? await uploadImage(file) : undefined;
+    const image = selectedPhoto ? await uploadImage(selectedPhoto) : undefined;
     const newEntry = {
       id: crypto.randomUUID(),
       title,
@@ -171,6 +296,7 @@ elements.form.addEventListener('submit', async (event) => {
     await saveEntries(updatedEntries);
     entries = updatedEntries;
     elements.form.reset();
+    selectedPhoto = undefined;
     elements.fileName.textContent = 'No image selected';
     await renderEntries();
     showStatus('Saved to your OneDrive app folder.');
