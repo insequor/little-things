@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="description" content="A mobile browser audio recording and upload proof of concept." />
+    <title>Audio capture — Recurmania</title>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Audio capture home">
+          <span class="brand-mark" aria-hidden="true">♫</span>
+          <span>Audio capture test</span>
+        </a>
+        <div class="account-area">
+          <span id="account-label" class="account-label">Not signed in</span>
+          <button id="auth-button" class="button button-quiet" type="button">Sign in</button>
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Mobile browser proof of concept</p>
+        <h1 id="page-title">Record a short clip.</h1>
+        <p class="intro-copy">Capture audio with your device microphone, review it, then upload it to your private OneDrive app folder.</p>
+      </section>
+
+      <section id="setup-notice" class="notice" role="status" hidden>
+        Set <code>VITE_ENTRA_CLIENT_ID</code> in <code>.env.local</code> to enable Microsoft sign-in and OneDrive uploads.
+      </section>
+
+      <section class="recorder-card" aria-labelledby="recorder-title">
+        <h2 id="recorder-title">Try a recording</h2>
+        <p class="hint">Allow microphone access when asked. Keep this page open while recording; mobile browsers may pause capture if you switch apps or lock the screen. The finished clip stays in memory until you upload or discard it.</p>
+
+        <div class="recording-controls">
+          <button id="record-button" class="button button-primary" type="button">Start recording</button>
+          <button id="stop-button" class="button button-stop" type="button" disabled>Stop</button>
+          <span id="elapsed-time" class="elapsed-time" aria-live="off">00:00</span>
+        </div>
+
+        <p id="recording-status" class="status-message" role="status" aria-live="polite">Ready to record. Sign in before uploading.</p>
+
+        <section id="review-panel" class="review-panel" aria-label="Recording review" hidden>
+          <p id="recording-details" class="recording-details"></p>
+          <audio id="audio-preview" controls preload="metadata"></audio>
+          <div class="upload-controls">
+            <input id="audio-file" class="visually-hidden" type="file" accept="audio/*" />
+            <label class="button button-quiet file-picker" for="audio-file">Choose an audio file</label>
+            <button id="upload-button" class="button button-primary" type="button" disabled>Upload to OneDrive</button>
+            <button id="discard-button" class="button button-quiet" type="button">Discard</button>
+          </div>
+        </section>
+
+        <section id="uploaded-panel" class="uploaded-panel" aria-label="Uploaded recording" hidden>
+          <h3>Uploaded recording</h3>
+          <p id="uploaded-details" class="recording-details"></p>
+          <audio id="uploaded-audio" controls preload="metadata"></audio>
+        </section>
+      </section>
+
+      <footer class="site-footer">
+        <span>Short clips only for this test (25 MB maximum).</span>
+        <span>Microphone capture requires HTTPS and your permission.</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

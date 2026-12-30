@@ -2,12 +2,12 @@
 
 Recurrent activity management, with an AI twist.
 
-This repository is organized for the future main app and small, separately deployable experiments (“spikes”). The current notes-and-images prototype is served at [`/spikes/list/`](https://insequor.github.io/recurmania/spikes/list/).
+This repository is organized for the future main app and small, separately deployable experiments (“spikes”). The notes-and-images prototype is served at [`/spikes/list/`](https://insequor.github.io/recurmania/spikes/list/), with a mobile audio capture/upload test at [`/spikes/audio/`](https://insequor.github.io/recurmania/spikes/audio/).
 
 ## Repository layout
 
 - `app/` — reserved for the future main application.
-- `spikes/<experiment>/` — isolated experiments. Examples are `/spikes/list/` and `/spikes/activities/`.
+- `spikes/<experiment>/` — isolated experiments. Examples are `/spikes/list/`, `/spikes/activities/`, and `/spikes/audio/`.
 - `docs/` — shared architecture decisions, discussion history, and tooling notes.
 - `.github/workflows/pages.yml` — builds the static site and deploys it to GitHub Pages.
 - `vite.config.js` — local development, nested Pages output, and shared callback configuration.
@@ -24,7 +24,8 @@ Requirements: Node.js 22 or newer and npm. From the repository root:
 - Run `npm install` once.
 - Run `npm run dev` for the List spike.
 - Run `npm run dev:activities` for the Activities spike at `/spikes/activities/`.
-- Run `npm run build` to generate both spikes and the shared callback.
+- Run `npm run dev:audio` for the Audio spike.
+- Run `npm run build` to generate all spikes and the shared callback.
 - Run `npm run preview` to serve the built Pages artifact locally.
 
 GitHub Pages should use **GitHub Actions** as the build source. The workflow publishes both spikes while preserving each route; when the main app is ready, publish it at the site root while keeping each spike under its own route.

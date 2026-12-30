@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:activities": "vite --config vite.activities.config.js",
+    "dev:audio": "vite --config vite.audio.config.js",
     "clean": "node scripts/clean.js",
-    "build": "npm run clean && vite build && vite build --config vite.activities.config.js",
+    "build": "npm run clean && vite build && vite build --config vite.activities.config.js && vite build --config vite.audio.config.js",
     "preview": "vite preview --config vite.activities.config.js --outDir ../../dist --base / --host 127.0.0.1"
   },
   "dependencies": {

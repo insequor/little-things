@@ -14,9 +14,9 @@ Keep this list current as tools are installed or integrations are enabled. Do no
 
 ## Helpful, optional integrations
 
-- [ ] **Beads** — planned structured task tracking. Once available, agree on how tasks reference decisions and discussion notes in this repository.
+- [x] **Beads** — available through the `bd` CLI with a local Dolt database; use it for durable project tasks.
 - [ ] **`gh` CLI** — optional convenience for GitHub issues, pull requests, workflow runs, and repository settings. Not necessary to push code; Git alone is sufficient.
-- [ ] **Browser automation** — use the built-in VS Code browser tools if they can reach the local Vite server. If repeatable cross-browser tests or richer inspection are needed, add Playwright and optionally a Playwright MCP server. The MCP server is a convenience, not a requirement; Playwright tests can also run through npm scripts/CI.
+- [x] **Browser automation** — the built-in VS Code browser tools can reach the local Vite server and were used for a mobile-viewport audio capture smoke test. If repeatable cross-browser tests or richer inspection are needed, add Playwright and optionally a Playwright MCP server. The MCP server is a convenience, not a requirement; Playwright tests can also run through npm scripts/CI.
 - [ ] **GitHub MCP/API integration** — optional if we want the assistant to manage issues, pull requests, or workflow data directly. Prefer least-privilege project-scoped access; do not share a personal access token in chat or commit it.
 
 ## Suggested order

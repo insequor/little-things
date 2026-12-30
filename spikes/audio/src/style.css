@@ -1,0 +1,73 @@
+:root {
+  font-family: 'Segoe UI', sans-serif;
+  color: #242d27;
+  background: #f6f7f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --ink: #242d27;
+  --muted: #788078;
+  --green: #355a46;
+  --green-dark: #284735;
+  --paper: #fffefa;
+  --line: #e4e8df;
+  --serif: Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+.page-shell { width: min(840px, calc(100% - 40px)); margin: 0 auto; }
+.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 15px; }
+.brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 50%; color: #f6f7f2; background: var(--green); font-size: 18px; }
+.account-area { display: flex; align-items: center; gap: 12px; }
+.account-label { max-width: 220px; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.button { min-height: 44px; border: 0; border-radius: 6px; padding: 11px 16px; font-size: 13px; font-weight: 600; }
+.button:disabled { opacity: .55; cursor: not-allowed; }
+.button-primary { color: white; background: var(--green); }
+.button-primary:hover:not(:disabled) { background: var(--green-dark); }
+.button-quiet { color: var(--green); background: #e9eee7; }
+.button-quiet:hover:not(:disabled) { background: #dfe8dc; }
+.button-stop { color: #fff; background: #a54f42; }
+.button-stop:hover:not(:disabled) { background: #883e34; }
+
+.intro { max-width: 640px; padding: 54px 0 30px; }
+.eyebrow { margin: 0 0 12px; color: #6d806e; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin-bottom: 13px; font-family: var(--serif); font-size: clamp(38px, 7vw, 58px); font-weight: 500; line-height: 1.08; letter-spacing: -.04em; }
+.intro-copy { max-width: 540px; margin-bottom: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.notice { margin-bottom: 18px; padding: 13px 15px; border: 1px solid #e6d9bb; border-radius: 7px; color: #574a31; background: #fff9eb; font-size: 13px; }
+.notice code { padding: 2px 4px; background: #f2e9d7; }
+.recorder-card { padding: clamp(20px, 5vw, 34px); border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 14px 40px #2737290a; }
+.recorder-card h2 { margin-bottom: 9px; font-family: var(--serif); font-size: 25px; font-weight: 500; }
+.hint { max-width: 660px; margin-bottom: 21px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.recording-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.elapsed-time { min-width: 55px; margin-left: 4px; color: #53614f; font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
+.status-message { min-height: 20px; margin: 14px 0 0; color: #61785f; font-size: 12px; line-height: 1.6; }
+.status-message.is-error { color: #a54f42; }
+.review-panel, .uploaded-panel { margin-top: 19px; padding-top: 19px; border-top: 1px solid var(--line); }
+.recording-details { margin: 0 0 10px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+audio { display: block; width: 100%; margin: 10px 0 15px; }
+.upload-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.file-picker { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.visually-hidden:focus-visible + .file-picker { outline: 2px solid #9bae98; outline-offset: 3px; }
+.uploaded-panel h3 { margin-bottom: 8px; font-family: var(--serif); font-size: 18px; font-weight: 500; }
+.site-footer { display: flex; justify-content: space-between; gap: 12px; padding: 22px 0 30px; color: #8b9388; font-size: 10px; }
+
+@media (max-width: 540px) {
+  .page-shell { width: min(100% - 32px, 440px); }
+  .topbar { height: 66px; }
+  .account-label { display: none; }
+  .intro { padding: 42px 0 25px; }
+  .recorder-card { padding: 19px; }
+  .recording-controls { gap: 8px; }
+  .recording-controls .button { flex: 1; }
+  .elapsed-time { flex: 0 0 100%; margin: 2px 0 0; }
+  .upload-controls { align-items: stretch; flex-direction: column; }
+  .upload-controls .button { justify-content: center; }
+  .site-footer { flex-direction: column; }
+}

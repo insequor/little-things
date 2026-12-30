@@ -26,6 +26,13 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 - Keep the existing photo/file picker as the fallback for unsupported browsers, unavailable cameras, or denied permission. Do not rely on the HTML `capture` hint as the only camera path.
 - Camera access requires a secure context and explicit user permission; physical iOS Safari and Android Chrome verification remains outstanding.
 
+## 2026-12-30 — Mobile audio capture proof of concept
+
+- Add a separate `/spikes/audio/` experiment using the existing static stack and shared `/auth/redirect.html`.
+- Use `getUserMedia()` and `MediaRecorder` with runtime-supported audio formats, preview the short recording, and upload it to the signed-in user's OneDrive app folder.
+- Cap this initial single-request upload experiment at 25 MB. This does not decide the storage/upload approach for full practice sessions or resumable uploads.
+- Treat phone/tablet browser behavior as unverified until tested on physical iOS Safari and Android Chrome devices.
+
 ## 2026-12-07 — GitHub Pages hosting
 
 - **Supersedes the initial GitLab Pages hosting choice:** the source repository is `insequor/recurmania` on GitHub, and the user confirmed GitHub Pages as the deployment target.
