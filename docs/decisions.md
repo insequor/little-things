@@ -31,7 +31,7 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 - Add a separate `/spikes/audio/` experiment using the existing static stack and shared `/auth/redirect.html`.
 - Use `getUserMedia()` and `MediaRecorder` with runtime-supported audio formats, preview the short recording, and upload it to the signed-in user's OneDrive app folder.
 - Cap this initial single-request upload experiment at 25 MB. This does not decide the storage/upload approach for full practice sessions or resumable uploads.
-- Treat phone/tablet browser behavior as unverified until tested on physical iOS Safari and Android Chrome devices.
+- The user verified recording, playback, and OneDrive upload on iPhone Safari. Android Chrome and tablet behavior still need physical-device testing.
 
 ## 2026-12-07 — GitHub Pages hosting
 
@@ -64,3 +64,28 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 - Keep the MVP deliberately lightweight: demonstrate activity definitions, session logging, a weekly numeric goal, a simple rule preview, and a dashboard.
 - Use browser local storage and seeded sample data so the interaction can be tried without authentication. JSON export/import is included for convenience.
 - Keep evaluation deterministic. Defer OneDrive sync, AI, cross-activity rules, and production-grade validation until the prototype helps clarify what is useful.
+
+## 2026-12-30 — Main lists data layout
+
+- Store each user-created list in its own folder under the user's OneDrive app folder, using a stable list ID rather than its display name as the folder identity.
+- Store list metadata and field definitions in `list.json`; store each entry as its own JSON file under `entries/`; store that list's uploaded files under `attachments/`.
+- Use JSON for metadata and entries. The browser supports JSON natively; YAML would require an additional parser and validation/serialization path without a current need for hand-edited files.
+- Give custom fields stable IDs and types, and store entry values against those IDs. Include schema versioning so future format changes can be handled deliberately.
+- Do not add a separate global list index initially; discover list folders from OneDrive and add an index only if scale or measured performance warrants it.
+- This is the storage direction for the main list experience, not a commitment to change the isolated List spike.
+
+## 2026-12-30 — Main app list navigation
+
+- After sign-in, show a landing page with one tile for each of the user's lists and an option to add a list.
+- Adding a list opens a separate list settings page, where the user defines the list. Keep list definition/settings separate from the list's entry interface.
+- Selecting an existing list tile opens that list.
+- Generate a stable, path-safe list ID from the initial display name. Add a readable numeric suffix only when that ID is already used by one of the user's lists; do not change the ID if the display name changes.
+- Define fields with a user-facing label and one type: text, number, date/time, duration, boolean, photo, or audio. A field holds one value in the initial model; support for multiple values can be added later.
+- Provide a direct add-entry action on each landing-page list tile, as well as an Add entry action in the list view.
+- Default date/time entry fields to the current local date and time. Photo fields offer both file selection and in-page camera capture; audio fields offer both file selection and in-page recording.
+
+## 2026-12-30 — Editing list settings
+
+- Add an Edit list action from the list view. Users can change a list's display name and description, but its stable ID is immutable.
+- Existing field definitions cannot be added, removed, or edited yet. Users can reorder fields; preserve each field's ID and definition, and save the new order to list metadata.
+- Do not show generated attachment filenames in the entry form or entry display; show the media preview/player instead.
