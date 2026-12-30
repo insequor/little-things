@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="description" content="Define a private list and its fields." />
+    <title>Add a list — Recurmania</title>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Recurmania home">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span>recurmania</span>
+        </a>
+        <div class="account-area">
+          <span id="account-label" class="account-label">Not signed in</span>
+          <button id="auth-button" class="button button-quiet" type="button">Sign in</button>
+        </div>
+      </header>
+
+      <main>
+        <section id="setup-notice" class="notice notice-warm" role="status" hidden>
+          <div>
+            <strong>Microsoft sign-in needs setup</strong>
+            <p>Set <code>VITE_ENTRA_CLIENT_ID</code> in <code>.env.local</code> locally or as a GitHub Actions repository variable for Pages.</p>
+          </div>
+        </section>
+
+        <section id="signed-out-panel" class="welcome-card compact-card" aria-labelledby="welcome-title" hidden>
+          <div class="welcome-content">
+            <p class="eyebrow">Your private space</p>
+            <h1 id="welcome-title">Sign in to add a list.</h1>
+            <p>List settings are saved in your private OneDrive app folder.</p>
+            <button id="welcome-signin" class="button button-primary" type="button">Continue with Microsoft <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+
+        <section id="settings-panel" class="settings-panel" hidden aria-labelledby="page-title">
+          <a class="back-link" href="./">← Your lists</a>
+          <div class="page-heading">
+            <p class="eyebrow">List settings</p>
+            <h1 id="page-title">Create a list</h1>
+            <p id="page-copy" class="page-copy">Choose a name and the fields you want each entry to have. You can add entries after the list is created.</p>
+          </div>
+
+          <form id="list-form" class="settings-form">
+            <label class="field">
+              <span>Display name</span>
+              <input id="list-name" name="name" maxlength="80" autocomplete="off" placeholder="For example, Meal journal" required />
+            </label>
+
+            <div class="field id-field">
+              <span>List ID</span>
+              <output id="list-id-preview" class="id-preview">Generated from the display name</output>
+              <small id="list-id-help">A number is added only if this ID is already in your lists. The ID stays the same if you rename the list.</small>
+            </div>
+
+            <label class="field">
+              <span>Description <small>(optional)</small></span>
+              <textarea id="list-description" name="description" rows="3" maxlength="500" placeholder="What is this list for?"></textarea>
+            </label>
+
+            <fieldset class="field-list">
+              <legend id="field-list-title">Fields <small>(optional)</small></legend>
+              <p id="field-help" class="field-help">Each field stores one value. Photo and audio fields can each hold one attachment.</p>
+              <div id="field-rows" class="field-rows"></div>
+              <button id="add-field" class="button button-secondary" type="button">＋ Add field</button>
+            </fieldset>
+
+            <div class="form-actions">
+              <a id="cancel-settings" class="button button-quiet" href="./">Cancel</a>
+              <button id="save-list" class="button button-primary" type="submit">Create list <span aria-hidden="true">↗</span></button>
+            </div>
+          </form>
+        </section>
+
+        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+      </main>
+
+      <footer class="site-footer">
+        <span>Your lists belong to you.</span>
+        <span>Private by default · saved to your OneDrive</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/settings.js"></script>
+  </body>
+</html>
