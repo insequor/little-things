@@ -1,4 +1,5 @@
 import { graphRequest } from './auth.js';
+import { dateTimeFieldId, entryDateTime, entryFileName } from './entry-date.js';
 
 const listsFolderName = 'lists';
 const metadataFileName = 'list.json';
@@ -135,11 +136,10 @@ export async function loadList(id) {
 }
 
 function validateEntry(entry, fileName, list) {
-  const expectedId = fileName.replace(/\.json$/i, '');
   if (
     !entry ||
     typeof entry !== 'object' ||
-    entry.id !== expectedId ||
+    typeof entry.id !== 'string' ||
     entry.listId !== list.id ||
     entry.schemaVersion !== 1 ||
     typeof entry.createdAt !== 'string' ||
@@ -149,6 +149,11 @@ function validateEntry(entry, fileName, list) {
     Array.isArray(entry.values)
   ) {
     throw new Error(`The entry file "${fileName}" is incomplete or invalid.`);
+  }
+  const dateTime = entryDateTime(entry.values[dateTimeFieldId]);
+  const base = entryFileName(dateTime).slice(0, -5);
+  if (fileName !== `${base}.json` && !new RegExp(`^${base.replace('.', '\\.')}~(?:[2-9]|[1-9][0-9]+)\\.json$`).test(fileName)) {
+    throw new Error(`The entry file "${fileName}" does not match its date-time value.`);
   }
   return entry;
 }
@@ -179,6 +184,7 @@ function normalizeEntryValues(list, values) {
       throw new Error(`${field.label} has an invalid value.`);
     }
   }
+  normalized[dateTimeFieldId] = entryDateTime(normalized[dateTimeFieldId]);
   return normalized;
 }
 
@@ -212,20 +218,65 @@ async function uploadAttachment(folderId, entryId, field, file) {
   };
 }
 
-async function deleteDriveItem(id) {
-  await graphRequest(`/me/drive/items/${encodeURIComponent(id)}`, { method: 'DELETE' });
+async function deleteDriveItem(id, eTag) {
+  await graphRequest(`/me/drive/items/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    ...(eTag ? { headers: { 'If-Match': eTag } } : {}),
+  });
+}
+
+async function uploadNewEntry(folderId, entry) {
+  const content = new Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
+  for (let suffix = 1; suffix <= 1000; suffix += 1) {
+    const name = entryFileName(entry.values[dateTimeFieldId], suffix);
+    let file;
+    try {
+      // Personal OneDrive creates the file only if the name is free; a taken name returns 409.
+      const response = await graphRequest(`/me/drive/items/${encodeURIComponent(folderId)}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`, {
+        method: 'PUT',
+        body: content,
+        headers: { 'Content-Type': 'application/json' },
+      });
+      file = await response.json();
+    } catch (error) {
+      if (error.status === 409) continue;
+      // A network failure or server error may still have created the file.
+      if (error.status === undefined || error.status >= 500 || error.status === 408) {
+        const uncertain = new Error(`The entry upload outcome is unknown. Refresh the list before retrying. ${error.message}`);
+        uncertain.outcomeUncertain = true;
+        throw uncertain;
+      }
+      throw error;
+    }
+    if (!file.id || file.name !== name) {
+      const error = new Error('OneDrive returned an unexpected entry upload result. Refresh the list before retrying.');
+      error.outcomeUncertain = true;
+      throw error;
+    }
+    return file;
+  }
+  throw new Error('Too many entries have the same date and time. Choose a different time.');
 }
 
 export async function loadEntries(list) {
   const listFolder = await findListFolder(list.id);
   const entriesFolder = await findChildFolder(listFolder.id, 'entries');
   const files = (await listChildren(entriesFolder.id)).filter((item) => !item.folder && /\.json$/i.test(item.name));
-  const entries = await Promise.all(files.map(async (file) => validateEntry(await readEntryFile(file), file.name, list)));
-  return entries.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  const entries = await Promise.all(files.map(async (file) => ({
+    ...validateEntry(await readEntryFile(file), file.name, list),
+    driveItem: { id: file.id, name: file.name, eTag: file.eTag },
+  })));
+  return entries.sort((left, right) => (
+    left.driveItem.name < right.driveItem.name ? 1 : left.driveItem.name > right.driveItem.name ? -1 : 0
+  ));
 }
 
 export async function createEntry(list, values, filesByFieldId) {
-  const normalizedValues = normalizeEntryValues(list, values);
+  const now = new Date().toISOString();
+  const normalizedValues = normalizeEntryValues(list, {
+    ...values,
+    [dateTimeFieldId]: values[dateTimeFieldId] ?? now,
+  });
   const fieldsWithFiles = list.fields.filter((field) => filesByFieldId[field.id]);
   if (fieldsWithFiles.some((field) => field.type !== 'photo' && field.type !== 'audio')) {
     throw new Error('Only photo and audio fields can contain attachments.');
@@ -235,7 +286,6 @@ export async function createEntry(list, values, filesByFieldId) {
   const attachmentsFolder = await findChildFolder(listFolder.id, 'attachments');
   const id = crypto.randomUUID();
   const uploadedAttachments = [];
-  const now = new Date().toISOString();
   const entry = {
     id,
     listId: list.id,
@@ -252,13 +302,11 @@ export async function createEntry(list, values, filesByFieldId) {
       entry.values[field.id] = attachment;
     }
 
-    const content = new Blob([JSON.stringify(entry, null, 2)], { type: 'application/json' });
-    await graphRequest(`/me/drive/items/${encodeURIComponent(entriesFolder.id)}:/${encodeURIComponent(`${id}.json`)}:/content`, {
-      method: 'PUT',
-      body: content,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    await uploadNewEntry(entriesFolder.id, entry);
   } catch (error) {
+    if (error.outcomeUncertain) {
+      throw new Error(`${error.message} Uploaded attachments were kept to avoid losing an entry that may have been saved.`);
+    }
     const cleanupErrors = [];
     for (const attachmentId of uploadedAttachments) {
       try {
@@ -276,6 +324,29 @@ export async function createEntry(list, values, filesByFieldId) {
   return entry;
 }
 
+export async function updateEntryDateTime(list, entry, value) {
+  const dateTime = entryDateTime(value);
+  if (!entry.driveItem?.id || !entry.driveItem.eTag) {
+    throw new Error('The entry cannot be updated safely. Refresh the list and try again.');
+  }
+  if (dateTime === entryDateTime(entry.values[dateTimeFieldId])) return;
+
+  const listFolder = await findListFolder(list.id);
+  const entriesFolder = await findChildFolder(listFolder.id, 'entries');
+  const { driveItem, ...storedEntry } = entry;
+  const updatedEntry = {
+    ...storedEntry,
+    updatedAt: new Date().toISOString(),
+    values: { ...entry.values, [dateTimeFieldId]: dateTime },
+  };
+  await uploadNewEntry(entriesFolder.id, updatedEntry);
+  try {
+    await deleteDriveItem(driveItem.id, driveItem.eTag);
+  } catch (error) {
+    throw new Error(`The updated entry was saved, but the original could not be removed. Both copies may appear; refresh the list before retrying. ${error.message}`);
+  }
+}
+
 export async function getAttachmentUrl(driveItemId) {
   const driveItem = await getDriveItem(`/me/drive/items/${encodeURIComponent(driveItemId)}`);
   const downloadUrl = driveItem['@microsoft.graph.downloadUrl'];
@@ -284,6 +355,10 @@ export async function getAttachmentUrl(driveItemId) {
 }
 
 export async function createList(list) {
+  const dateTimeFields = list.fields.filter((field) => field.id === dateTimeFieldId);
+  if (dateTimeFields.length !== 1 || dateTimeFields[0].label !== 'date-time' || dateTimeFields[0].type !== 'date-time' || dateTimeFields[0].multiple !== false) {
+    throw new Error('Every list must include the fixed date-time field.');
+  }
   const appRoot = await getDriveItem('/me/drive/special/approot');
   const listsFolder = await getOrCreateFolder(appRoot.id, listsFolderName);
   let listFolder;

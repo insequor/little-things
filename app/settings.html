@@ -60,8 +60,12 @@
             </label>
 
             <fieldset class="field-list">
-              <legend id="field-list-title">Fields <small>(optional)</small></legend>
-              <p id="field-help" class="field-help">Each field stores one value. Photo and audio fields can each hold one attachment.</p>
+              <legend id="field-list-title">Fields</legend>
+              <p id="field-help" class="field-help">Every list has a fixed date-time field. Other fields are optional; photo and audio fields can each hold one attachment.</p>
+              <div id="default-field" class="field-row field-row-readonly">
+                <span class="field-order-label">date-time</span>
+                <span class="field-order-type">Date / time · required</span>
+              </div>
               <div id="field-rows" class="field-rows"></div>
               <button id="add-field" class="button button-secondary" type="button">＋ Add field</button>
             </fieldset>

@@ -2,6 +2,7 @@ import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createList, loadList, loadLists, updateList } from './storage.js';
+import { defaultDateTimeField } from './entry-date.js';
 
 const editingListId = new URLSearchParams(window.location.search).get('id');
 const elements = {
@@ -19,6 +20,7 @@ const elements = {
   idPreview: document.querySelector('#list-id-preview'),
   idHelp: document.querySelector('#list-id-help'),
   fieldRows: document.querySelector('#field-rows'),
+  defaultField: document.querySelector('#default-field'),
   fieldListTitle: document.querySelector('#field-list-title'),
   fieldHelp: document.querySelector('#field-help'),
   addField: document.querySelector('#add-field'),
@@ -172,6 +174,7 @@ function renderEditableList(list) {
     ? 'Field names and types stay unchanged. Use the arrows to change their order.'
     : 'This list has no fields to reorder.';
   elements.fieldRows.replaceChildren(...list.fields.map(makeOrderedFieldRow));
+  elements.defaultField.hidden = true;
   elements.addField.hidden = true;
   elements.saveList.textContent = 'Save changes';
   elements.cancel.href = `./list.html?id=${encodeURIComponent(list.id)}`;
@@ -247,7 +250,7 @@ function makeFieldRow() {
 
 function collectFields() {
   const rows = [...elements.fieldRows.querySelectorAll('.field-row')];
-  const fields = rows.map((row) => {
+  const fields = [defaultDateTimeField(), ...rows.map((row) => {
     const label = row.querySelector('[name="field-name"]').value.trim();
     const type = row.querySelector('[name="field-type"]').value;
     const field = {
@@ -258,7 +261,7 @@ function collectFields() {
     };
     if (type === 'duration') field.unit = row.querySelector('[name="field-unit"]').value;
     return field;
-  });
+  })];
   const labels = fields.map((field) => field.label.toLowerCase());
   if (new Set(labels).size !== labels.length) throw new Error('Field names must be unique within a list.');
   return fields;

@@ -1,7 +1,8 @@
 import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
-import { getAttachmentUrl, loadEntries, loadList } from './storage.js';
+import { getAttachmentUrl, loadEntries, loadList, updateEntryDateTime } from './storage.js';
+import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
 
 const elements = {
   authButton: document.querySelector('#auth-button'),
@@ -152,6 +153,62 @@ async function makeEntryCard(entry, list) {
       item.append(text);
     }
     card.append(item);
+  }
+
+  if (Object.prototype.hasOwnProperty.call(entry.values, dateTimeFieldId)) {
+    const form = document.createElement('form');
+    form.className = 'entry-date-editor';
+    form.hidden = true;
+    const label = document.createElement('label');
+    label.textContent = 'date-time';
+    const input = document.createElement('input');
+    input.type = 'datetime-local';
+    input.step = '0.001';
+    input.required = true;
+    input.value = localDateTimeInput(new Date(entry.values[dateTimeFieldId]));
+    const originalInputValue = input.value;
+    label.append(input);
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'button button-primary';
+    save.textContent = 'Save date-time';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'button button-quiet';
+    cancel.textContent = 'Cancel';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'button button-quiet';
+    edit.textContent = 'Edit date-time';
+    edit.addEventListener('click', () => {
+      form.hidden = false;
+      edit.hidden = true;
+      input.focus();
+    });
+    cancel.addEventListener('click', () => {
+      form.hidden = true;
+      edit.hidden = false;
+      input.value = localDateTimeInput(new Date(entry.values[dateTimeFieldId]));
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      save.disabled = true;
+      cancel.disabled = true;
+      try {
+        const date = new Date(input.value);
+        if (Number.isNaN(date.getTime())) throw new Error('Enter a valid date and time.');
+        const value = input.value === originalInputValue ? entry.values[dateTimeFieldId] : date.toISOString();
+        await updateEntryDateTime(list, entry, value);
+        showStatus('Date-time saved.');
+        await refreshList();
+      } catch (error) {
+        showStatus(`Could not update date-time. ${error.message}`, true);
+        save.disabled = false;
+        cancel.disabled = false;
+      }
+    });
+    form.append(label, save, cancel);
+    card.append(edit, form);
   }
 
   if (!hasValues) {

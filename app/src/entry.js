@@ -2,6 +2,7 @@ import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createEntry, loadList } from './storage.js';
+import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
 
 const maxPhotoBytes = 4 * 1024 * 1024;
 const maxAudioBytes = 25 * 1024 * 1024;
@@ -52,11 +53,6 @@ function showStatus(message, isError = false) {
 
 function listUrl(id) {
   return `./list.html?id=${encodeURIComponent(id)}`;
-}
-
-function formatLocalDateTime(date) {
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 16);
 }
 
 function setFieldStatus(fieldId, message, isError = false) {
@@ -242,7 +238,14 @@ function makeEntryField(field) {
   } else if (field.type === 'date-time') {
     control = document.createElement('input');
     control.type = 'datetime-local';
-    control.value = formatLocalDateTime(new Date());
+    if (field.id === dateTimeFieldId) {
+      control.step = '0.001';
+      control.value = localDateTimeInput(new Date());
+      control.required = true;
+      control.addEventListener('input', () => { control.dataset.edited = 'true'; });
+    } else {
+      control.value = localDateTimeInput(new Date()).slice(0, 16);
+    }
   } else if (field.type === 'duration') {
     control = document.createElement('input');
     control.type = 'number';
@@ -596,6 +599,7 @@ function collectEntryData(list) {
       if (!Number.isFinite(number)) throw new Error(`${field.label} must be a valid number.`);
       values[field.id] = number;
     } else if (field.type === 'date-time') {
+      if (field.id === dateTimeFieldId && !control.dataset.edited) continue;
       const date = new Date(control.value);
       if (Number.isNaN(date.getTime())) throw new Error(`${field.label} must be a valid date and time.`);
       values[field.id] = date.toISOString();

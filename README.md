@@ -30,11 +30,14 @@ Requirements: Node.js 22 or newer and npm. From the repository root:
 - Run `npm run dev:audio` for the Audio spike.
 - Run `npm run build` to generate the main app, all spikes, and the shared callback.
 - Run `npm run preview` to serve the built Pages artifact locally.
+- Run `node --experimental-test-module-mocks --test tests\entry-date.test.js tests\storage.test.js` for the main-list date/time storage tests.
 
 For local Microsoft sign-in, open the main app at `http://localhost:5173/`. This fixed port matches the registered shared redirect URI at `http://localhost:5173/auth/redirect.html`. If port 5173 is occupied by another spike's dev server, stop that server before starting the main app; it will fail rather than silently use a port with an unregistered redirect URI.
 
 GitHub Pages should use **GitHub Actions** as the build source. The workflow publishes the main app at the site root and preserves each spike under its own route.
 
+Every new list includes a fixed `date-time` field. Entry dates are entered and displayed in the user's local time and stored in UTC. Entry JSON filenames use UTC `YYYY-MM-DDTHH-mm-ss.SSSZ`, adding `~2`, `~3`, and so on only for collisions. Future calendar filters must convert local period boundaries to UTC before comparing filenames.
+
 ## Collaboration
 
-Record accepted project decisions in [docs/decisions.md](docs/decisions.md), and add dated discussion summaries or open questions to [docs/discussion-log.md](docs/discussion-log.md). Keep [docs/tools-access.md](docs/tools-access.md) current as tooling becomes available.
+Use Beads for project decisions and task tracking for now. Keep [docs/tools-access.md](docs/tools-access.md) current as tooling becomes available.
