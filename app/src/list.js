@@ -3,6 +3,7 @@ import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { getAttachmentUrl, loadEntries, loadList, updateEntryDateTime } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
+import { navigate, runBusy } from './busy.js';
 
 const elements = {
   authButton: document.querySelector('#auth-button'),
@@ -198,9 +199,11 @@ async function makeEntryCard(entry, list) {
         const date = new Date(input.value);
         if (Number.isNaN(date.getTime())) throw new Error('Enter a valid date and time.');
         const value = input.value === originalInputValue ? entry.values[dateTimeFieldId] : date.toISOString();
-        await updateEntryDateTime(list, entry, value);
-        showStatus('Date-time saved.');
-        await refreshList();
+        await runBusy('Saving date-time…', async () => {
+          await updateEntryDateTime(list, entry, value);
+          showStatus('Date-time saved.');
+          await refreshList();
+        });
       } catch (error) {
         showStatus(`Could not update date-time. ${error.message}`, true);
         save.disabled = false;
@@ -237,9 +240,9 @@ async function renderEntries(list, entries) {
 async function handleSignIn() {
   try {
     showStatus('Opening Microsoft sign-in…');
-    const account = await signIn();
+    const account = await runBusy('Waiting for Microsoft sign-in…', signIn, { cancelMessage: 'Sign-in cancelled.' });
     setSignedIn(account);
-    await refreshList();
+    await runBusy('Loading your list…', refreshList);
   } catch (error) {
     showStatus(error.message, true);
   }
@@ -259,10 +262,12 @@ async function refreshList() {
 elements.authButton.addEventListener('click', async () => {
   if (elements.authButton.textContent === 'Sign out') {
     try {
-      await signOut();
+      await runBusy('Signing out…', signOut, { cancelMessage: 'Sign-out cancelled.' });
       setSignedIn(undefined);
     } catch (error) {
-      showStatus(error.message, true);
+      // MSAL may already have cleared the account, so reload to show the real state.
+      if (error.cancelled) window.location.reload();
+      else showStatus(error.message, true);
     }
     return;
   }
@@ -272,7 +277,7 @@ elements.authButton.addEventListener('click', async () => {
 elements.welcomeSignin.addEventListener('click', handleSignIn);
 elements.addEntry.addEventListener('click', () => {
   if (!activeList) return;
-  window.location.href = `./entry.html?listId=${encodeURIComponent(activeList.id)}`;
+  navigate(`./entry.html?listId=${encodeURIComponent(activeList.id)}`);
 });
 
 async function initializePage() {
@@ -285,5 +290,5 @@ async function initializePage() {
     showStatus(`Microsoft sign-in could not initialize. ${error.message}`, true);
   }
 }
-
-initializePage();
+
+runBusy('Loading your list…', initializePage);

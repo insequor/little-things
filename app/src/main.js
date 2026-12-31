@@ -2,6 +2,7 @@ import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { loadLists } from './storage.js';
+import { navigate, runBusy } from './busy.js';
 
 const elements = {
   authButton: document.querySelector('#auth-button'),
@@ -54,7 +55,7 @@ function makeListTile(list) {
   addEntry.setAttribute('aria-label', `Add an entry to ${list.name}`);
   addEntry.title = `Add an entry to ${list.name}`;
   addEntry.addEventListener('click', () => {
-    window.location.href = `./entry.html?listId=${encodeURIComponent(list.id)}`;
+    navigate(`./entry.html?listId=${encodeURIComponent(list.id)}`);
   });
 
   const top = document.createElement('div');
@@ -94,9 +95,9 @@ async function refreshLists() {
 async function handleSignIn() {
   try {
     showStatus('Opening Microsoft sign-in…');
-    const account = await signIn();
+    const account = await runBusy('Waiting for Microsoft sign-in…', signIn, { cancelMessage: 'Sign-in cancelled.' });
     setSignedIn(account);
-    await refreshLists();
+    await runBusy('Loading your lists…', refreshLists);
     showStatus('Your private space is ready.');
   } catch (error) {
     showStatus(error.message, true);
@@ -106,11 +107,13 @@ async function handleSignIn() {
 elements.authButton.addEventListener('click', async () => {
   if (elements.authButton.textContent === 'Sign out') {
     try {
-      await signOut();
+      await runBusy('Signing out…', signOut, { cancelMessage: 'Sign-out cancelled.' });
       setSignedIn(undefined);
       showStatus('You’ve signed out.');
     } catch (error) {
-      showStatus(error.message, true);
+      // MSAL may already have cleared the account, so reload to show the real state.
+      if (error.cancelled) window.location.reload();
+      else showStatus(error.message, true);
     }
     return;
   }
@@ -118,8 +121,8 @@ elements.authButton.addEventListener('click', async () => {
 });
 
 elements.welcomeSignin.addEventListener('click', handleSignIn);
-elements.addList.addEventListener('click', () => { window.location.href = './settings.html'; });
-elements.emptyAddList.addEventListener('click', () => { window.location.href = './settings.html'; });
+elements.addList.addEventListener('click', () => navigate('./settings.html'));
+elements.emptyAddList.addEventListener('click', () => navigate('./settings.html'));
 
 async function initializeApp() {
   let account;
@@ -143,5 +146,5 @@ async function initializeApp() {
     showStatus(`Could not load your lists. ${error.message}`, true);
   }
 }
-
-initializeApp();
+
+runBusy('Loading your lists…', initializeApp);

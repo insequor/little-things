@@ -154,6 +154,17 @@ main { min-height: calc(100vh - 160px); }
 .camera-status { min-height: 36px; margin: 12px 0 0; color: #61785f; font-size: 12px; line-height: 1.5; }
 .camera-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .camera-actions .button { min-height: 44px; }
+.busy-overlay { width: min(340px, calc(100% - 32px)); padding: 26px 24px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); text-align: center; box-shadow: 0 20px 70px #17231b55; }
+.busy-overlay::backdrop { background: #17231b80; cursor: wait; }
+.busy-overlay p { margin: 0 0 16px; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.busy-overlay .button { margin-top: 14px; }
+.busy-bar { height: 6px; overflow: hidden; border-radius: 3px; background: #e9eee7; }
+.busy-bar span { display: block; width: 40%; height: 100%; border-radius: 3px; background: var(--green); animation: busy-slide 1.2s ease-in-out infinite; }
+@keyframes busy-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .busy-bar span { width: 100%; animation: busy-pulse 2s ease-in-out infinite; }
+  @keyframes busy-pulse { 50% { opacity: .35; } }
+}
 .status-message { min-height: 20px; margin: 12px 0; color: #61785f; font-size: 12px; }
 .status-message.is-error { color: #a54f42; }
 .site-footer { display: flex; justify-content: space-between; gap: 12px; padding: 23px 0 28px; border-top: 1px solid var(--line); color: #8b9388; font-size: 10px; }

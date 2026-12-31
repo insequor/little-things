@@ -3,6 +3,7 @@ import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createList, loadList, loadLists, updateList } from './storage.js';
 import { defaultDateTimeField } from './entry-date.js';
+import { navigate, runBusy } from './busy.js';
 
 const editingListId = new URLSearchParams(window.location.search).get('id');
 const elements = {
@@ -270,13 +271,13 @@ function collectFields() {
 async function handleSignIn() {
   try {
     showStatus('Opening Microsoft sign-in…');
-    const account = await signIn();
+    const account = await runBusy('Waiting for Microsoft sign-in…', signIn, { cancelMessage: 'Sign-in cancelled.' });
     setSignedIn(account);
     if (editingListId) {
-      await loadEditableList();
+      await runBusy('Loading your list…', loadEditableList);
       showStatus('You can edit your list now.');
     } else {
-      await refreshExistingListIds();
+      await runBusy('Loading your lists…', refreshExistingListIds);
       showStatus('You can define your list now.');
     }
   } catch (error) {
@@ -287,11 +288,13 @@ async function handleSignIn() {
 elements.authButton.addEventListener('click', async () => {
   if (elements.authButton.textContent === 'Sign out') {
     try {
-      await signOut();
+      await runBusy('Signing out…', signOut, { cancelMessage: 'Sign-out cancelled.' });
       setSignedIn(undefined);
       showStatus('You’ve signed out.');
     } catch (error) {
-      showStatus(error.message, true);
+      // MSAL may already have cleared the account, so reload to show the real state.
+      if (error.cancelled) window.location.reload();
+      else showStatus(error.message, true);
     }
     return;
   }
@@ -302,8 +305,7 @@ elements.welcomeSignin.addEventListener('click', handleSignIn);
 elements.name.addEventListener('input', updateIdPreview);
 elements.addField.addEventListener('click', () => elements.fieldRows.append(makeFieldRow()));
 
-elements.form.addEventListener('submit', async (event) => {
-  event.preventDefault();
+async function saveList() {
   elements.saveList.disabled = true;
   try {
     if (editingListId) {
@@ -314,7 +316,7 @@ elements.form.addEventListener('submit', async (event) => {
         description: elements.description.value.trim(),
         fieldOrder: [...elements.fieldRows.querySelectorAll('.field-row')].map((row) => row.dataset.fieldId),
       });
-      window.location.href = `./list.html?id=${encodeURIComponent(updatedList.id)}`;
+      navigate(`./list.html?id=${encodeURIComponent(updatedList.id)}`);
       return;
     }
 
@@ -331,7 +333,7 @@ elements.form.addEventListener('submit', async (event) => {
       fields: collectFields(),
     };
     await createList(list);
-    window.location.href = './';
+    navigate('./');
   } catch (error) {
     if (!editingListId && error.status === 409) {
       try {
@@ -347,6 +349,11 @@ elements.form.addEventListener('submit', async (event) => {
   } finally {
     updateSaveButton();
   }
+}
+
+elements.form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  runBusy(editingListId ? 'Saving your list changes…' : 'Creating your list…', saveList);
 });
 
 async function initializePage() {
@@ -376,4 +383,4 @@ async function initializePage() {
 
 elements.addField.hidden = Boolean(editingListId);
 updateSaveButton();
-initializePage();
+runBusy('Loading…', initializePage);
