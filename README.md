@@ -1,8 +1,8 @@
-# Recurmania
+# Litle Things
 
 Recurrent activity management, with an AI twist.
 
-This repository contains the main app and small, separately deployable experiments (“spikes”). The main app is served at the site root; the notes-and-images prototype is at [`/spikes/list/`](https://insequor.github.io/recurmania/spikes/list/), with a mobile audio capture/upload test at [`/spikes/audio/`](https://insequor.github.io/recurmania/spikes/audio/).
+This repository contains the main app and small, separately deployable experiments (“spikes”). The main app is served at the site root; the notes-and-images prototype is at [`/spikes/list/`](https://insequor.github.io/little-things/spikes/list/), with a mobile audio capture/upload test at [`/spikes/audio/`](https://insequor.github.io/little-things/spikes/audio/).
 
 ## Repository layout
 

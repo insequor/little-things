@@ -2,6 +2,6 @@
   "database": "dolt",
   "backend": "dolt",
   "dolt_mode": "embedded",
-  "dolt_database": "recurmania",
+  "dolt_database": "lt",
   "project_id": "cd505d3d-7150-4e43-98bd-56a06cfb1fe2"
 }

@@ -9,7 +9,7 @@ Append concise, dated summaries of decisions, rationale, and unresolved question
 - Agreed first identity scope: personal Microsoft accounts; each person sees their own data.
 - Proposed and accepted starter stack: vanilla JavaScript/HTML/CSS, Vite, MSAL Browser, Microsoft Graph, GitHub Pages.
 - Work starts in the existing local `habits` folder; the user will create the GitLab repository and push later.
-- User supplied `https://github.com/insequor/recurmania.git` as the repository to use; it is configured locally as `origin`.
+- User supplied `https://github.com/insequor/little-things.git` as the repository to use; it is configured locally as `origin`.
 - User confirmed GitHub Pages as hosting. This supersedes the earlier GitLab Pages choice; use GitHub Actions to deploy the static build.
 - GitHub remote authentication is working: `origin/main` was fetched and the starter work is on `feature/github-pages-starter`, based on that initial commit. The starter files are not committed or pushed yet.
 - User wants project discussions and decisions captured in Markdown until additional collaboration tools are set up.
@@ -32,14 +32,14 @@ Append concise, dated summaries of decisions, rationale, and unresolved question
 
 - User made the GitHub repository public so Pages could be used on the current plan.
 - GitHub Pages was configured to use GitHub Actions; a manual workflow run completed successfully.
-- The initial route was deployed at `https://insequor.github.io/recurmania/s/list/pike/list/`.
+- The initial route was deployed at `https://insequor.github.io/little-things/s/list/pike/list/`.
 - Microsoft sign-in is still in setup mode until the Entra SPA registration and `VITE_ENTRA_CLIENT_ID` Actions variable are configured.
 
 ## 2026-12-07 — Spike URL correction
 
 - User corrected the public route: serve the current list spike at `/spikes/list/` instead of `/s/list/pike/list/`.
 - Keep the implementation source isolated at `spikes/list/pike/list/`; emit its Pages artifact at `dist/spikes/list/`.
-- For MSAL, the full production SPA redirect URI is `https://insequor.github.io/recurmania/spikes/list/`.
+- For MSAL, the full production SPA redirect URI is `https://insequor.github.io/little-things/spikes/list/`.
 
 ## 2026-12-08 — Shared MSAL callback
 
@@ -219,7 +219,7 @@ The current List spike only partially supports the capture-first flow: it offers
 
 Mobile phones are the expected primary capture device, so direct camera capture in mobile browsers is a requirement. Validate on current iOS Safari and Android Chrome. The HTML `capture="environment"` attribute can hint that a mobile browser should use its outward-facing camera, but MDN marks it as limited availability and the browser/OS controls the picker behavior. An in-page camera using `getUserMedia()` can provide a stream for a preview and capture to a Blob, which the app can upload without requiring a prior camera-roll save; it requires HTTPS, permission, and graceful gallery/file-picker fallback. Sources: [MDN capture attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture) and [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 
-Prepared child tasks under `recurmania-non`: `recurmania-non.3` requires and validates mobile camera capture; `recurmania-non.1` covers capture-first entries and later enrichment; `recurmania-non.2` covers upload limits and image lifecycle; `recurmania-non.4` decides the initial nutrition goal and handling of estimates.
+Prepared child tasks under `lt-non`: `lt-non.3` requires and validates mobile camera capture; `lt-non.1` covers capture-first entries and later enrichment; `lt-non.2` covers upload limits and image lifecycle; `lt-non.4` decides the initial nutrition goal and handling of estimates.
 
 ## 2026-12-30 — Mobile audio capture/upload spike
 

@@ -560,7 +560,7 @@ function renderList(list) {
   activeList = list;
   resetCaptures();
   fieldMedia.clear();
-  document.title = `Add entry to ${list.name} — Recurmania`;
+  document.title = `Add entry to ${list.name} — Little Things`;
   elements.title.textContent = `Add to ${list.name}`;
   elements.description.textContent = list.description;
   const url = listUrl(list.id);

@@ -159,7 +159,7 @@ function makeOrderedFieldRow(field) {
 
 function renderEditableList(list) {
   loadedList = list;
-  document.title = `Edit ${list.name} — Recurmania`;
+  document.title = `Edit ${list.name} — Little Things`;
   elements.pageTitle.textContent = 'Edit list';
   elements.pageCopy.textContent = 'Update the name or description, and reorder fields. Existing field definitions cannot be changed here.';
   elements.name.value = list.name;

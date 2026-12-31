@@ -35,7 +35,7 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 
 ## 2026-12-07 — GitHub Pages hosting
 
-- **Supersedes the initial GitLab Pages hosting choice:** the source repository is `insequor/recurmania` on GitHub, and the user confirmed GitHub Pages as the deployment target.
+- **Supersedes the initial GitLab Pages hosting choice:** the source repository is `insequor/little-things` on GitHub, and the user confirmed GitHub Pages as the deployment target.
 - Deploy the static Vite build with GitHub Actions. GitHub Pages hosts only the app; user data remains in each person's OneDrive app folder.
 - The repository's Pages source must be set to **GitHub Actions**. Microsoft Entra must contain the shared redirect bridge URL as an SPA redirect URI.
 

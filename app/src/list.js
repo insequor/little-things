@@ -56,7 +56,7 @@ function setSignedIn(account) {
 
 function renderList(list) {
   activeList = list;
-  document.title = `${list.name} — Recurmania`;
+  document.title = `${list.name} — Little Things`;
   elements.title.textContent = list.name;
   elements.description.textContent = list.description;
   elements.editList.href = `./settings.html?id=${encodeURIComponent(list.id)}`;

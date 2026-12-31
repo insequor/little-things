@@ -1,6 +1,6 @@
 # Activities
 
-Configuring and tracking activities is central to Recurmania. An activity is a reusable definition of something the user wants to record, measure, and improve. This document describes an exploratory spike, not a production contract.
+Configuring and tracking activities is central to Little Things. An activity is a reusable definition of something the user wants to record, measure, and improve. This document describes an exploratory spike, not a production contract.
 
 ## Spike scope
 

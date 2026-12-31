@@ -1,6 +1,6 @@
 import './style.css';
 
-const STORAGE_KEY = 'recurmania.activities.v1';
+const STORAGE_KEY = 'little-things.activities.v1';
 
 const icons = { rowing: '🚣', running: '🏃', journal: '✦' };
 
@@ -419,7 +419,7 @@ document.querySelector('#export-data').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'recurmania-activities.json';
+  anchor.download = 'little-things-activities.json';
   anchor.click();
   URL.revokeObjectURL(url);
   showToast('Data exported.');
