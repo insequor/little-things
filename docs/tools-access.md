@@ -6,9 +6,9 @@ Keep this list current as tools are installed or integrations are enabled. Do no
 
 - [x] **Node.js 22+ and npm** — installed locally. This VS Code terminal omits Node.js from `PATH`, so commands were run with a temporary PATH adjustment; the production build and local browser smoke test passed.
 - [x] **Git** — use Git for status, commits, branches, and pushing to the configured GitHub remote. Git is enough for basic repository collaboration.
-- [x] **GitHub remote** — `origin` points to `https://github.com/insequor/recurmania.git`.
+- [x] **GitHub remote** — `origin` points to `https://github.com/insequor/little-things.git`.
 - [x] **GitHub authentication** — verified: this environment can read and fetch the configured repository. If credentials expire later, use VS Code's GitHub sign-in or Git Credential Manager browser flow; never paste a token into chat or commit one.
-- [x] **GitHub Pages settings** — repository is public and Pages is enabled with **GitHub Actions** as the source. The List spike is at `https://insequor.github.io/recurmania/spikes/list/`; the shared auth callback is `https://insequor.github.io/recurmania/auth/redirect.html`.
+- [x] **GitHub Pages settings** — repository is public and Pages is enabled with **GitHub Actions** as the source. The List spike is at `https://insequor.github.io/little-things/spikes/list/`; the shared auth callback is `https://insequor.github.io/little-things/auth/redirect.html`.
 - [ ] **Microsoft Entra app registration** — the user added the shared local and Pages redirect URIs. Verify both are under the SPA platform, confirm delegated `Files.ReadWrite.AppFolder`, then test sign-in and OneDrive operations. No app secret is needed or wanted.
 - [ ] **Personal Microsoft test account** — exercise sign-in, consent, app-folder creation, CRUD, and image uploads end to end.
 

@@ -27,4 +27,4 @@ The recorder selects a MIME type supported by the current browser and uploads th
 - The test caps each upload at 25 MB and uses a single-request Graph upload; this is not a long-session or resumable-upload implementation.
 - Recording data is held in page memory until upload or discard. Keep the page open during recording; browser/app switching and screen locking may interrupt mobile capture.
 - This spike does not keep a recording catalog or delete uploaded files.
-- Physical-device testing on current iOS Safari and Android Chrome (including tablets) is still required. Browser microphone permissions, supported codecs, background behavior, and OneDrive playback should be checked on the actual devices.
+- The user verified recording, playback, and OneDrive upload on iPhone Safari. Test Android Chrome and tablets; also check browser microphone permissions, supported codecs, and behavior when the browser is backgrounded or the screen locks.
