@@ -21,6 +21,7 @@ button { cursor: pointer; }
 
 .page-shell { width: min(1120px, calc(100% - 64px)); margin: 0 auto; }
 .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+app-brand { display: inline-flex; }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 19px; font-weight: 700; letter-spacing: -.04em; }
 .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 50%; color: #f6f7f2; background: var(--green); font-family: var(--serif); }
 .account-area { display: flex; align-items: center; gap: 15px; }

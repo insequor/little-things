@@ -1,4 +1,5 @@
 import './style.css';
+import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { getAttachmentUrl, loadEntries, loadList } from './storage.js';
 
