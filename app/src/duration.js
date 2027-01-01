@@ -28,3 +28,14 @@ export function formatDuration(value) {
   const base = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
   return milliseconds ? `${base}.${String(milliseconds).padStart(3, '0')}` : base;
 }
+
+export function formatDurationParts(hours, minutes, seconds, milliseconds) {
+  const parts = [hours, minutes, seconds, milliseconds];
+  if (!parts.every((part) => typeof part === 'string' && /^\d*$/.test(part))) return null;
+
+  const [hoursValue, minutesValue, secondsValue, millisecondsValue] = parts.map((part) => Number(part || 0));
+  if (hoursValue > 999999 || minutesValue > 59 || secondsValue > 59 || millisecondsValue > 999) return null;
+
+  const clock = `${hoursValue}:${String(minutesValue).padStart(2, '0')}:${String(secondsValue).padStart(2, '0')}`;
+  return formatDuration(`${clock}.${String(millisecondsValue).padStart(3, '0')}`);
+}

@@ -136,6 +136,9 @@ main { min-height: calc(100vh - 160px); }
 .entry-field textarea { resize: vertical; }
 .entry-field input:focus, .entry-field textarea:focus, .entry-field select:focus { border-color: #9bae98; box-shadow: 0 0 0 3px #8aa17e1c; }
 .entry-field input[type="file"] { padding: 7px; }
+.duration-inputs { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 5px; }
+.entry-field .duration-input { width: 100%; min-width: 0; min-height: 43px; padding: 9px 5px; text-align: center; }
+.duration-separator { color: var(--muted); font-size: 15px; }
 .entry-field-label { margin: 0 0 9px; font-size: 12px; font-weight: 600; }
 .media-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
 .entry-field .file-picker { position: relative; display: inline-flex; align-items: center; overflow: hidden; margin: 0; cursor: pointer; }
