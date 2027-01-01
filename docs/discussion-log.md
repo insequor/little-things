@@ -258,3 +258,9 @@ Prepared child tasks under `lt-non`: `lt-non.3` requires and validates mobile ca
 - User requested an Edit list action and the ability to change list data except for its ID.
 - For now, editing changes the display name and description. Existing field definitions stay read-only and cannot be added or removed; field order can be changed and is persisted.
 - Generated attachment filenames add clutter, so hide them in both the entry form and entry display while retaining image/audio previews.
+
+## 2026-12-31 — Entry time zones and reporting
+
+- Reporting by entry date needs an explicit timezone policy because users may travel. Storing only UTC preserves the instant but does not by itself define which local calendar day a report should use; retaining the IANA timezone at entry time may be useful.
+- Date-prefixed filenames can support chronological ordering, but OneDrive folder listing does not provide a date-range `$filter`. A database stored as one OneDrive file would also need to be downloaded before client-side queries; it would not provide remote SQL querying.
+- Open questions: define whether reports group by the entry-time timezone, the user's current timezone, or a list-level timezone; decide what time/zone data to persist; and measure whether date-partitioned folders or index files are warranted before changing the per-entry JSON model.
