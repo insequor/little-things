@@ -69,8 +69,7 @@ function renderList(list) {
     const name = document.createElement('strong');
     name.textContent = field.label;
     const type = document.createElement('span');
-    const unit = field.type === 'duration' && field.unit ? ` (${field.unit})` : '';
-    type.textContent = `${typeLabels[field.type] || field.type}${unit}`;
+    type.textContent = typeLabels[field.type] || field.type;
     item.append(name, type);
     return item;
   });
@@ -89,7 +88,7 @@ function formatValue(field, value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
   }
-  if (field.type === 'duration') return `${value} ${field.unit || 'minutes'}`;
+  if (field.type === 'duration') return typeof value === 'string' ? value : String(value);
   return String(value);
 }
 

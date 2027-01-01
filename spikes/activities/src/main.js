@@ -2,6 +2,27 @@ import './style.css';
 
 const STORAGE_KEY = 'little-things.activities.v1';
 
+function formatDuration(value) {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{1,}):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  const milliseconds = match[4] ? Number(match[4].padEnd(3, '0')) : 0;
+  if (!Number.isSafeInteger(hours)) return null;
+  const base = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  return milliseconds ? `${base}.${String(milliseconds).padStart(3, '0')}` : base;
+}
+
+function durationMilliseconds(value) {
+  const formatted = formatDuration(value);
+  if (!formatted) return NaN;
+  const [clock, fraction = ''] = formatted.split('.');
+  const [hours, minutes, seconds] = clock.split(':').map(Number);
+  return (((hours * 60) + minutes) * 60 + seconds) * 1000 + Number(fraction.padEnd(3, '0')) * (fraction ? 1 : 0);
+}
+
 const icons = { rowing: '🚣', running: '🏃', journal: '✦' };
 
 const seed = {
@@ -14,13 +35,13 @@ const seed = {
         { id: 'average-bpm', name: 'Average BPM', type: 'number', unit: 'bpm', required: false },
       ],
       goal: { fieldId: 'distance', period: 'week', target: 20 },
-      rules: [{ id: 'rowing-min', expression: 'duration >= 5 min' }],
+      rules: [{ id: 'rowing-min', expression: 'duration >= 00:05:00' }],
     },
     {
       id: 'running', name: 'Running', tags: ['sport', 'cardio'], icon: 'running',
       fields: [{ id: 'distance', name: 'Distance', type: 'number', unit: 'km', required: false }],
       goal: { fieldId: 'distance', period: 'week', target: 15 },
-      rules: [{ id: 'running-duration', expression: 'duration >= 10 min' }],
+      rules: [{ id: 'running-duration', expression: 'duration >= 00:10:00' }],
     },
     {
       id: 'journal', name: 'Journal', tags: ['reflection'], icon: 'journal',
@@ -30,10 +51,10 @@ const seed = {
     },
   ],
   sessions: [
-    { id: 's1', activityId: 'rowing', date: localDate(-1), time: '07:30', duration: 42, values: { distance: 8.5, 'average-bpm': 132 }, note: 'Steady and smooth.' },
-    { id: 's2', activityId: 'running', date: localDate(-2), time: '18:10', duration: 35, values: { distance: 6.2 }, note: '' },
-    { id: 's3', activityId: 'rowing', date: localDate(-4), time: '06:45', duration: 24, values: { distance: 5.1, 'average-bpm': 128 }, note: '' },
-    { id: 's4', activityId: 'journal', date: localDate(0), time: '21:15', duration: 12, values: { mood: 'Calm' }, note: 'A quiet end to the day.' },
+    { id: 's1', activityId: 'rowing', date: localDate(-1), time: '07:30', duration: '00:42:00', values: { distance: 8.5, 'average-bpm': 132 }, note: 'Steady and smooth.' },
+    { id: 's2', activityId: 'running', date: localDate(-2), time: '18:10', duration: '00:35:00', values: { distance: 6.2 }, note: '' },
+    { id: 's3', activityId: 'rowing', date: localDate(-4), time: '06:45', duration: '00:24:00', values: { distance: 5.1, 'average-bpm': 128 }, note: '' },
+    { id: 's4', activityId: 'journal', date: localDate(0), time: '21:15', duration: '00:12:00', values: { mood: 'Calm' }, note: 'A quiet end to the day.' },
   ],
 };
 
@@ -186,13 +207,18 @@ function formatDate(dateString) {
 }
 
 function evaluateRule(expression, session) {
-  const match = expression.match(/^([a-z-]+)\s*(>=|<=|>|<|=)\s*(-?[\d.]+)\s*([a-zA-Z]*)$/);
+  const match = expression.match(/^([a-z-]+)\s*(>=|<=|>|<|=)\s*(-?\d[\d:.]*)(?:\s*([a-zA-Z]+))?$/);
   if (!match) return 'unevaluated';
   const [, fieldKey, operator, rawValue, unit] = match;
   let actual;
-  if (fieldKey === 'duration') actual = Number(session.duration);
-  else actual = Number(session.values[fieldKey]);
-  const expected = Number(rawValue);
+  const field = fieldKey === 'duration'
+    ? null
+    : data.activities.find(activity => activity.id === session.activityId)?.fields.find(item => item.id === fieldKey);
+  if (fieldKey === 'duration') actual = durationMilliseconds(session.duration);
+  else actual = field?.type === 'duration' ? durationMilliseconds(session.values[fieldKey]) : Number(session.values[fieldKey]);
+  const expected = fieldKey === 'duration' || field?.type === 'duration'
+    ? durationMilliseconds(rawValue)
+    : Number(rawValue);
   if (!Number.isFinite(actual)) return 'unevaluated';
   if (unit && fieldKey !== 'duration') {
     const field = data.activities.find(activity => activity.id === session.activityId)?.fields.find(item => item.id === fieldKey);
@@ -220,7 +246,7 @@ function renderSessions() {
       return `<article class="session-row">
         <div class="session-date"><span><strong>${date.getDate()}</strong>${date.toLocaleDateString(undefined, { month: 'short' })}</span></div>
         <div class="session-main"><h3>${escapeHtml(activity.name)}</h3><p>${escapeHtml(session.note || custom || 'No details')}</p></div>
-        <div class="session-value">${session.duration} min</div>
+        <div class="session-value">${escapeHtml(formatDuration(session.duration) || session.duration)}</div>
         <span class="rule-badge ${ruleStatus}">${ruleLabel}</span>
         <div class="session-actions"><button class="icon-button" type="button" data-edit-session="${session.id}" aria-label="Edit session">⋯</button></div>
       </article>`;
@@ -248,6 +274,7 @@ function openActivityDialog(activityId) {
   elements.fieldType.value = 'number';
   elements.fieldUnit.value = '';
   elements.fieldRequired.checked = false;
+  document.querySelector('#field-unit-row').hidden = false;
   elements.activityRule.value = activity?.rules?.[0]?.expression || '';
   const selectableFields = [...(activity?.fields || [])];
   elements.goalField.innerHTML = '<option value="">No goal</option>' + selectableFields
@@ -289,7 +316,8 @@ function renderCustomFields(values) {
     if (inputType === 'checkbox') {
       return `<label class="check-row"><input type="checkbox" data-field-id="${field.id}" ${value ? 'checked' : ''}><span>${escapeHtml(field.name)}${field.unit ? ` · ${escapeHtml(field.unit)}` : ''}</span></label>`;
     }
-    return `<label class="field"><span>${escapeHtml(field.name)} ${field.unit ? `<small>${escapeHtml(field.unit)}</small>` : ''}</span><input type="${inputType}" data-field-id="${field.id}" value="${escapeHtml(value)}" ${field.required ? 'required' : ''}></label>`;
+    const durationAttributes = field.type === 'duration' ? ' placeholder="00:30:00" pattern="[0-9]{1,}:[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,3})?"' : '';
+    return `<label class="field"><span>${escapeHtml(field.name)} ${field.unit ? `<small>${escapeHtml(field.unit)}</small>` : ''}</span><input type="${inputType}" data-field-id="${field.id}" value="${escapeHtml(value)}"${durationAttributes} ${field.required ? 'required' : ''}></label>`;
   }).join('');
 }
 
@@ -299,7 +327,8 @@ function currentSessionFromForm() {
   elements.customFields.querySelectorAll('[data-field-id]').forEach(input => {
     const field = activity?.fields.find(item => item.id === input.dataset.fieldId);
     if (input.type === 'checkbox') values[input.dataset.fieldId] = input.checked;
-    else if (field?.type === 'number' || field?.type === 'duration') values[input.dataset.fieldId] = input.value === '' ? '' : Number(input.value);
+    else if (field?.type === 'duration') values[input.dataset.fieldId] = input.value === '' ? '' : formatDuration(input.value);
+    else if (field?.type === 'number') values[input.dataset.fieldId] = input.value === '' ? '' : Number(input.value);
     else values[input.dataset.fieldId] = input.value;
   });
   return {
@@ -307,7 +336,7 @@ function currentSessionFromForm() {
     activityId: elements.sessionActivity.value,
     date: elements.sessionDate.value,
     time: elements.sessionTime.value,
-    duration: Number(elements.sessionDuration.value),
+    duration: formatDuration(elements.sessionDuration.value),
     values,
     note: elements.sessionNote.value.trim(),
   };
@@ -355,7 +384,8 @@ elements.activityForm.addEventListener('submit', event => {
   const fieldName = elements.fieldName.value.trim();
   let fields = existing?.fields ? [...existing.fields] : [];
   if (fieldName) {
-    fields.push({ id: cryptoId('field'), name: fieldName, type: elements.fieldType.value, unit: elements.fieldUnit.value.trim(), required: elements.fieldRequired.checked });
+    const type = elements.fieldType.value;
+    fields.push({ id: cryptoId('field'), name: fieldName, type, unit: type === 'duration' ? '' : elements.fieldUnit.value.trim(), required: elements.fieldRequired.checked });
   }
   const tags = elements.activityTags.value.split(',').map(tag => tag.trim()).filter(Boolean);
   const goalFieldId = elements.goalField.value;
@@ -376,7 +406,7 @@ elements.activityForm.addEventListener('submit', event => {
 elements.sessionForm.addEventListener('submit', event => {
   event.preventDefault();
   const session = currentSessionFromForm();
-  if (!session.activityId || !session.date || !session.time || !Number.isFinite(session.duration)) return;
+  if (!session.activityId || !session.date || !session.time || !session.duration) return;
   if (session.id) {
     const index = data.sessions.findIndex(item => item.id === session.id);
     if (index >= 0) data.sessions[index] = session;
@@ -392,6 +422,10 @@ document.querySelector('#add-session').addEventListener('click', () => openSessi
 document.querySelector('#add-session-header').addEventListener('click', () => openSessionDialog());
 elements.search.addEventListener('input', renderActivities);
 elements.sessionActivity.addEventListener('change', () => { renderCustomFields({}); updateRulePreview(); });
+elements.fieldType.addEventListener('change', () => {
+  document.querySelector('#field-unit-row').hidden = elements.fieldType.value === 'duration';
+  if (elements.fieldType.value === 'duration') elements.fieldUnit.value = '';
+});
 [elements.sessionDuration, elements.sessionDate, elements.sessionTime].forEach(input => input.addEventListener('input', updateRulePreview));
 elements.customFields.addEventListener('input', updateRulePreview);
 

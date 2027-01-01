@@ -99,6 +99,18 @@ test('the untouched date-time defaults to the entry creation instant', async (t)
   assert.equal([...drive.files.values()][0].name, entryFileName(entry.createdAt));
 });
 
+test('duration entries are stored as normalized HH:MM:SS.mmm strings', async (t) => {
+  const drive = fakeDrive();
+  t.after(() => mock.restoreAll());
+  const durationList = {
+    ...list,
+    fields: [field, { id: 'elapsed', label: 'Elapsed', type: 'duration', multiple: false }],
+  };
+  await createEntry(durationList, { 'date-time': '2027-01-01T10:00:00Z', elapsed: '1:02:03.5' }, {});
+  const [entry] = await loadEntries(durationList);
+  assert.equal(entry.values.elapsed, '01:02:03.500');
+});
+
 test('double-digit collision suffixes remain readable', async (t) => {
   const drive = fakeDrive();
   t.after(() => mock.restoreAll());

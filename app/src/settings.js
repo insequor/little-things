@@ -129,9 +129,7 @@ function makeOrderedFieldRow(field) {
   const type = document.createElement('span');
   type.className = 'field-order-type';
   const typeLabel = fieldTypes.find(([value]) => value === field.type)?.[1] || field.type;
-  type.textContent = field.type === 'duration'
-    ? `${typeLabel} (${field.unit || 'minutes'})`
-    : typeLabel;
+  type.textContent = typeLabel;
 
   const actions = document.createElement('div');
   actions.className = 'field-order-controls';
@@ -218,22 +216,6 @@ function makeFieldRow() {
   }
   typeField.append(typeText, typeSelect);
 
-  const unitField = document.createElement('label');
-  unitField.className = 'field-row-unit';
-  unitField.hidden = true;
-  const unitText = document.createElement('span');
-  unitText.textContent = 'Unit';
-  const unitSelect = document.createElement('select');
-  unitSelect.name = 'field-unit';
-  for (const [value, label] of [['seconds', 'Seconds'], ['minutes', 'Minutes'], ['hours', 'Hours']]) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = label;
-    unitSelect.append(option);
-  }
-  unitSelect.value = 'minutes';
-  unitField.append(unitText, unitSelect);
-
   const remove = document.createElement('button');
   remove.className = 'button button-remove';
   remove.type = 'button';
@@ -241,11 +223,7 @@ function makeFieldRow() {
   remove.setAttribute('aria-label', 'Remove field');
   remove.addEventListener('click', () => row.remove());
 
-  typeSelect.addEventListener('change', () => {
-    unitField.hidden = typeSelect.value !== 'duration';
-  });
-
-  row.append(labelField, typeField, unitField, remove);
+  row.append(labelField, typeField, remove);
   return row;
 }
 
@@ -260,7 +238,6 @@ function collectFields() {
       type,
       multiple: false,
     };
-    if (type === 'duration') field.unit = row.querySelector('[name="field-unit"]').value;
     return field;
   })];
   const labels = fields.map((field) => field.label.toLowerCase());

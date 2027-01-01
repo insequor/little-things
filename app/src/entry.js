@@ -1,5 +1,6 @@
 import './style.css';
 import './brand.js';
+import { formatDuration } from './duration.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createEntry, loadList } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
@@ -249,10 +250,10 @@ function makeEntryField(field) {
     }
   } else if (field.type === 'duration') {
     control = document.createElement('input');
-    control.type = 'number';
-    control.step = 'any';
-    control.min = '0';
-    helpText = `Duration in ${field.unit || 'minutes'}.`;
+    control.type = 'text';
+    control.placeholder = 'HH:MM:SS or HH:MM:SS.mmm';
+    control.pattern = String.raw`[0-9]{1,}:[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,3})?`;
+    helpText = 'Duration in HH:MM:SS format, with optional milliseconds.';
   } else if (field.type === 'boolean') {
     control = document.createElement('select');
     const placeholder = document.createElement('option');
@@ -595,10 +596,14 @@ function collectEntryData(list) {
 
     if (field.type === 'text') {
       values[field.id] = control.value.trim();
-    } else if (field.type === 'number' || field.type === 'duration') {
+    } else if (field.type === 'number') {
       const number = Number(control.value);
       if (!Number.isFinite(number)) throw new Error(`${field.label} must be a valid number.`);
       values[field.id] = number;
+    } else if (field.type === 'duration') {
+      const duration = formatDuration(control.value);
+      if (!duration) throw new Error(`${field.label} must use HH:MM:SS or HH:MM:SS.mmm format.`);
+      values[field.id] = duration;
     } else if (field.type === 'date-time') {
       if (field.id === dateTimeFieldId && !control.dataset.edited) continue;
       const date = new Date(control.value);
