@@ -1,5 +1,6 @@
 import './style.css';
 import './brand.js';
+import { formatDurationParts } from './duration.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createEntry, loadList } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
@@ -248,11 +249,42 @@ function makeEntryField(field) {
       control.value = localDateTimeInput(new Date()).slice(0, 16);
     }
   } else if (field.type === 'duration') {
-    control = document.createElement('input');
-    control.type = 'number';
-    control.step = 'any';
-    control.min = '0';
-    helpText = `Duration in ${field.unit || 'minutes'}.`;
+    control = document.createElement('div');
+    control.className = 'duration-inputs';
+    const parts = [
+      ['hours', 'HH', 6],
+      ['minutes', 'MM', 2],
+      ['seconds', 'SS', 2],
+      ['milliseconds', 'mmm', 3],
+    ];
+    parts.forEach(([part, placeholder, maxLength], index) => {
+      if (index === 3) {
+        const decimal = document.createElement('span');
+        decimal.className = 'duration-separator';
+        decimal.textContent = '.';
+        decimal.setAttribute('aria-hidden', 'true');
+        control.append(decimal);
+      } else if (index > 0) {
+        const separator = document.createElement('span');
+        separator.className = 'duration-separator';
+        separator.textContent = ':';
+        separator.setAttribute('aria-hidden', 'true');
+        control.append(separator);
+      }
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.pattern = '[0-9]*';
+      input.maxLength = maxLength;
+      input.placeholder = placeholder;
+      input.id = `entry-field-${field.id}-${part}`;
+      input.setAttribute('aria-label', `${field.label} ${part}`);
+      input.className = `duration-part duration-part-${part}`;
+      control.append(input);
+    });
+    label.htmlFor = `entry-field-${field.id}-hours`;
+    helpText = 'Leave any part empty to use 0.';
   } else if (field.type === 'boolean') {
     control = document.createElement('select');
     const placeholder = document.createElement('option');
@@ -591,11 +623,19 @@ function collectEntryData(list) {
 
     const control = controls.get(field.id);
     if (!control) throw new Error(`Could not read the "${field.label}" field.`);
+    if (field.type === 'duration') {
+      const parts = [...control.querySelectorAll('input')].map((input) => input.value);
+      const duration = formatDurationParts(...parts);
+      if (!duration) throw new Error(`${field.label} must contain valid hours, minutes, seconds, and milliseconds.`);
+      values[field.id] = duration;
+      continue;
+    }
+
     if (!control.value.trim()) continue;
 
     if (field.type === 'text') {
       values[field.id] = control.value.trim();
-    } else if (field.type === 'number' || field.type === 'duration') {
+    } else if (field.type === 'number') {
       const number = Number(control.value);
       if (!Number.isFinite(number)) throw new Error(`${field.label} must be a valid number.`);
       values[field.id] = number;

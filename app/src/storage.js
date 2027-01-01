@@ -1,5 +1,6 @@
 import { graphRequest } from './auth.js';
 import { dateTimeFieldId, entryDateTime, entryFileName } from './entry-date.js';
+import { formatDuration } from './duration.js';
 
 const listsFolderName = 'lists';
 const metadataFileName = 'list.json';
@@ -171,9 +172,12 @@ function normalizeEntryValues(list, values) {
 
     if (field.type === 'text' && typeof value === 'string') {
       normalized[field.id] = value;
-    } else if ((field.type === 'number' || field.type === 'duration') && typeof value === 'number' && Number.isFinite(value)) {
-      if (field.type === 'duration' && value < 0) throw new Error(`${field.label} cannot be negative.`);
+    } else if (field.type === 'number' && typeof value === 'number' && Number.isFinite(value)) {
       normalized[field.id] = value;
+    } else if (field.type === 'duration' && typeof value === 'string') {
+      const duration = formatDuration(value);
+      if (!duration) throw new Error(`${field.label} must use HH:MM:SS or HH:MM:SS.mmm format.`);
+      normalized[field.id] = duration;
     } else if (field.type === 'date-time' && typeof value === 'string' && !Number.isNaN(Date.parse(value))) {
       normalized[field.id] = value;
     } else if (field.type === 'boolean' && typeof value === 'boolean') {
