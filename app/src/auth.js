@@ -31,7 +31,8 @@ export async function signIn() {
   if (!isAuthConfigured) {
     throw new Error('Set VITE_ENTRA_CLIENT_ID in .env.local locally or as a GitHub Actions repository variable for Pages.');
   }
-  const result = await msal.loginPopup({ scopes: graphScopes });
+  // The UI allows one sign-in at a time, so any interaction still pending was cancelled or abandoned.
+  const result = await msal.loginPopup({ scopes: graphScopes, overrideInteractionInProgress: true });
   activeAccount = result.account;
   msal.setActiveAccount(activeAccount);
   return activeAccount;

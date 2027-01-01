@@ -3,6 +3,7 @@ import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createEntry, loadList } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
+import { navigate, runBusy } from './busy.js';
 
 const maxPhotoBytes = 4 * 1024 * 1024;
 const maxAudioBytes = 25 * 1024 * 1024;
@@ -624,9 +625,9 @@ async function refreshList() {
 async function handleSignIn() {
   try {
     showStatus('Opening Microsoft sign-in…');
-    const account = await signIn();
+    const account = await runBusy('Waiting for Microsoft sign-in…', signIn, { cancelMessage: 'Sign-in cancelled.' });
     setSignedIn(account);
-    await refreshList();
+    await runBusy('Loading your list…', refreshList);
   } catch (error) {
     showStatus(error.message, true);
   }
@@ -635,10 +636,12 @@ async function handleSignIn() {
 elements.authButton.addEventListener('click', async () => {
   if (elements.authButton.textContent === 'Sign out') {
     try {
-      await signOut();
+      await runBusy('Signing out…', signOut, { cancelMessage: 'Sign-out cancelled.' });
       setSignedIn(undefined);
     } catch (error) {
-      showStatus(error.message, true);
+      // MSAL may already have cleared the account, so reload to show the real state.
+      if (error.cancelled) window.location.reload();
+      else showStatus(error.message, true);
     }
     return;
   }
@@ -671,8 +674,10 @@ elements.form.addEventListener('submit', async (event) => {
   showStatus('Saving your entry and attachments to OneDrive…');
   try {
     const { values, files } = collectEntryData(activeList);
-    await createEntry(activeList, values, files);
-    window.location.href = listUrl(activeList.id);
+    await runBusy('Saving your entry to OneDrive…', async () => {
+      await createEntry(activeList, values, files);
+      navigate(listUrl(activeList.id));
+    });
   } catch (error) {
     showStatus(`Could not save the entry. ${error.message}`, true);
   } finally {
@@ -706,5 +711,5 @@ async function initializePage() {
   setSignedIn(account);
   if (account) await refreshList();
 }
-
-initializePage();
+
+runBusy('Loading your list…', initializePage);
