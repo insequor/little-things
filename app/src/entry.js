@@ -5,6 +5,7 @@ import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createEntry, getAttachmentUrl, loadEntries, loadList, updateEntry } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
 import { navigate, runBusy } from './busy.js';
+import { quantityUnits } from './quantity.js';
 
 const maxPhotoBytes = 4 * 1024 * 1024;
 const maxAudioBytes = 25 * 1024 * 1024;
@@ -263,6 +264,27 @@ function makeEntryField(field, entry) {
     control = document.createElement('input');
     control.type = 'number';
     control.step = 'any';
+  } else if (field.type === 'quantity') {
+    control = document.createElement('div');
+    control.className = 'quantity-inputs';
+    const number = document.createElement('input');
+    number.type = 'number';
+    number.step = 'any';
+    number.id = `entry-field-${field.id}`;
+    number.className = 'quantity-value';
+    number.setAttribute('aria-label', `${field.label} value`);
+    const unit = document.createElement('select');
+    unit.className = 'quantity-unit';
+    unit.setAttribute('aria-label', `${field.label} unit`);
+    unit.replaceChildren(...quantityUnits(field.measure).map(({ abbr, name }) => {
+      const option = document.createElement('option');
+      option.value = abbr;
+      option.textContent = name;
+      return option;
+    }));
+    unit.value = field.unit;
+    control.append(number, unit);
+    label.htmlFor = number.id;
   } else if (field.type === 'date-time') {
     control = document.createElement('input');
     control.type = 'datetime-local';
@@ -342,6 +364,11 @@ function makeEntryField(field, entry) {
     } else if (field.type === 'date-time') {
       control.value = localDateTimeInput(new Date(value));
       if (field.id === dateTimeFieldId) control.dataset.edited = 'true';
+    } else if (field.type === 'quantity') {
+      if (value && typeof value === 'object') {
+        control.querySelector('.quantity-value').value = String(value.value);
+        control.querySelector('.quantity-unit').value = value.unit;
+      }
     } else {
       control.value = String(value);
     }
@@ -744,6 +771,16 @@ function collectEntryData(list) {
 
     const control = controls.get(field.id);
     if (!control) throw new Error(`Could not read the "${field.label}" field.`);
+    if (field.type === 'quantity') {
+      const number = control.querySelector('.quantity-value');
+      const unit = control.querySelector('.quantity-unit');
+      if (!number.value.trim()) continue;
+      const quantity = Number(number.value);
+      if (!Number.isFinite(quantity)) throw new Error(`${field.label} must be a valid number.`);
+      if (!unit.value) throw new Error(`${field.label} needs a unit.`);
+      values[field.id] = { value: quantity, unit: unit.value };
+      continue;
+    }
     if (field.type === 'duration') {
       const inputs = [...control.querySelectorAll('input')];
       const parts = inputs.map((input) => input.value);

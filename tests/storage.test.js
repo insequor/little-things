@@ -165,6 +165,24 @@ test('duration entries are stored as normalized HH:MM:SS.mmm strings', async (t)
   assert.equal(entry.values.elapsed, '01:02:03.500');
 });
 
+test('quantity entries preserve their numeric value and selected unit', async (t) => {
+  const drive = fakeDrive();
+  t.after(() => mock.restoreAll());
+  const quantityList = {
+    ...list,
+    fields: [
+      field,
+      { id: 'distance', label: 'Distance', type: 'quantity', measure: 'length', unit: 'km', multiple: false },
+    ],
+  };
+  await createEntry(quantityList, {
+    'date-time': '2027-01-01T10:00:00Z',
+    distance: { value: 12.5, unit: 'mi' },
+  }, {});
+  const [entry] = await loadEntries(quantityList);
+  assert.deepEqual(entry.values.distance, { value: 12.5, unit: 'mi' });
+});
+
 test('double-digit collision suffixes remain readable', async (t) => {
   const drive = fakeDrive();
   t.after(() => mock.restoreAll());

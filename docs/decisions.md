@@ -92,3 +92,9 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 - Entry edits can replace or remove existing photo/audio attachments as well as update scalar values. Retired values are shown as such and can be removed, but cannot be edited or added back from the entry editor.
 - Add and edit entry flows use the same entry form and field controls; edit mode prepopulates values from the entry and adds controls for its retired values.
 - Do not show generated attachment filenames in the entry form or entry display; show the media preview/player instead.
+
+## 2027-01-02 — Quantity fields
+
+- Add `quantity` as a list field type backed by `convert-units`.
+- Quantity field definitions store a supported measure and a preferred unit. The preferred unit is the default in entry forms, but entries may select any unit supported by the field's measure.
+- Store an entry quantity as `{ "value": number, "unit": "abbr" }`. Preserve the unit selected by the user; do not silently convert or overwrite entry data.
