@@ -87,5 +87,8 @@ Use this file for current, accepted decisions. Add new entries with a date and s
 ## 2026-12-30 — Editing list settings
 
 - Add an Edit list action from the list view. Users can change a list's display name and description, but its stable ID is immutable.
-- Existing field definitions cannot be added, removed, or edited yet. Users can reorder fields; preserve each field's ID and definition, and save the new order to list metadata.
+- Existing field definitions can be renamed, removed, or reordered; users can also add fields. Preserve IDs and types for retained fields, and keep the default date-time field fixed.
+- List edits update metadata only and never rewrite entries. Entry display and editing use the current list fields; missing values are called out and can be filled in, while values for removed fields remain until explicitly removed.
+- Entry edits can replace or remove existing photo/audio attachments as well as update scalar values. Retired values are shown as such and can be removed, but cannot be edited or added back from the entry editor.
+- Add and edit entry flows use the same entry form and field controls; edit mode prepopulates values from the entry and adds controls for its retired values.
 - Do not show generated attachment filenames in the entry form or entry display; show the media preview/player instead.

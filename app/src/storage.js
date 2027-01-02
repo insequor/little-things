@@ -6,6 +6,7 @@ const listsFolderName = 'lists';
 const metadataFileName = 'list.json';
 const maxPhotoBytes = 4 * 1024 * 1024;
 const maxAudioBytes = 25 * 1024 * 1024;
+const supportedFieldTypes = new Set(['text', 'number', 'date-time', 'duration', 'boolean', 'photo', 'audio']);
 
 async function getDriveItem(path) {
   const response = await graphRequest(path);
@@ -203,10 +204,10 @@ function validateAttachment(file, field) {
   }
 }
 
-async function uploadAttachment(folderId, entryId, field, file) {
+async function uploadAttachment(folderId, entryId, field, file, versioned = false) {
   validateAttachment(file, field);
   const safeName = file.name.replace(/[^\w.-]/g, '-').slice(-80) || 'attachment';
-  const remoteName = `${entryId}-${field.id}-${safeName}`;
+  const remoteName = `${entryId}-${field.id}-${versioned ? `${crypto.randomUUID()}-` : ''}${safeName}`;
   const response = await graphRequest(`/me/drive/items/${encodeURIComponent(folderId)}:/${encodeURIComponent(remoteName)}:/content`, {
     method: 'PUT',
     body: file,
@@ -328,27 +329,155 @@ export async function createEntry(list, values, filesByFieldId) {
   return entry;
 }
 
-export async function updateEntryDateTime(list, entry, value) {
-  const dateTime = entryDateTime(value);
+export async function updateEntry(list, entry, values, filesByFieldId = {}, removedFieldIds = []) {
   if (!entry.driveItem?.id || !entry.driveItem.eTag) {
     throw new Error('The entry cannot be updated safely. Refresh the list and try again.');
   }
-  if (dateTime === entryDateTime(entry.values[dateTimeFieldId])) return;
+  if (!values || typeof values !== 'object' || Array.isArray(values)) {
+    throw new Error('The entry values are invalid.');
+  }
+  if (!filesByFieldId || typeof filesByFieldId !== 'object' || Array.isArray(filesByFieldId)) {
+    throw new Error('The entry attachments are invalid.');
+  }
+  if (!Array.isArray(removedFieldIds) || new Set(removedFieldIds).size !== removedFieldIds.length) {
+    throw new Error('The removed fields are invalid.');
+  }
+
+  const currentFieldIds = new Set(list.fields.map((field) => field.id));
+  const existingFieldIds = new Set(Object.keys(entry.values));
+  if (
+    Object.keys(values).some((fieldId) => !currentFieldIds.has(fieldId)) ||
+    Object.keys(filesByFieldId).some((fieldId) => !currentFieldIds.has(fieldId))
+  ) {
+    throw new Error('An entry can only contain fields from the current list.');
+  }
+  if (removedFieldIds.some((fieldId) => !existingFieldIds.has(fieldId) || currentFieldIds.has(fieldId))) {
+    throw new Error('Only fields no longer on this list can be removed.');
+  }
+
+  const candidateValues = {};
+  for (const field of list.fields) {
+    if (!Object.prototype.hasOwnProperty.call(values, field.id)) continue;
+    if (field.type !== 'photo' && field.type !== 'audio') candidateValues[field.id] = values[field.id];
+  }
+  for (const fieldId of Object.keys(filesByFieldId)) {
+    const field = list.fields.find((item) => item.id === fieldId);
+    if (!field || (field.type !== 'photo' && field.type !== 'audio')) {
+      throw new Error('Only existing photo or audio fields can be replaced.');
+    }
+  }
+  if (!Object.prototype.hasOwnProperty.call(candidateValues, dateTimeFieldId)) {
+    throw new Error('The fixed date-time value cannot be removed.');
+  }
+
+  const normalizedValues = normalizeEntryValues(list, candidateValues);
+  const { driveItem, ...storedEntry } = entry;
+  const updatedValues = { ...entry.values };
+  for (const field of list.fields) {
+    if (field.type === 'photo' || field.type === 'audio') {
+      if (!Object.prototype.hasOwnProperty.call(values, field.id)) {
+        delete updatedValues[field.id];
+      } else if (!existingFieldIds.has(field.id) && !filesByFieldId[field.id]) {
+        throw new Error(`${field.label} must be uploaded as an attachment.`);
+      }
+    } else if (Object.prototype.hasOwnProperty.call(normalizedValues, field.id)) {
+      updatedValues[field.id] = normalizedValues[field.id];
+    } else {
+      delete updatedValues[field.id];
+    }
+  }
+  for (const fieldId of removedFieldIds) delete updatedValues[fieldId];
+  if (JSON.stringify(updatedValues) === JSON.stringify(entry.values) && Object.keys(filesByFieldId).length === 0) return;
 
   const listFolder = await findListFolder(list.id);
   const entriesFolder = await findChildFolder(listFolder.id, 'entries');
-  const { driveItem, ...storedEntry } = entry;
   const updatedEntry = {
     ...storedEntry,
     updatedAt: new Date().toISOString(),
-    values: { ...entry.values, [dateTimeFieldId]: dateTime },
+    values: updatedValues,
   };
-  await uploadNewEntry(entriesFolder.id, updatedEntry);
+  const uploadedAttachments = [];
+  if (Object.keys(filesByFieldId).length) {
+    const attachmentsFolder = await findChildFolder(listFolder.id, 'attachments');
+    try {
+      for (const [fieldId, file] of Object.entries(filesByFieldId)) {
+        const field = list.fields.find((item) => item.id === fieldId);
+        const attachment = await uploadAttachment(attachmentsFolder.id, entry.id, field, file, true);
+        uploadedAttachments.push(attachment.id);
+        updatedEntry.values[fieldId] = attachment;
+      }
+    } catch (error) {
+      const cleanupErrors = [];
+      for (const attachmentId of uploadedAttachments) {
+        try {
+          await deleteDriveItem(attachmentId);
+        } catch (cleanupError) {
+          cleanupErrors.push(cleanupError.message);
+        }
+      }
+      if (cleanupErrors.length) {
+        throw new Error(`${error.message} Replacement attachment cleanup also failed: ${cleanupErrors.join('; ')}`);
+      }
+      throw error;
+    }
+  }
+
+  try {
+    await uploadNewEntry(entriesFolder.id, updatedEntry);
+  } catch (error) {
+    if (error.outcomeUncertain) {
+      throw new Error(`${error.message} Uploaded attachments were kept to avoid losing an entry that may have been saved.`);
+    }
+    const cleanupErrors = [];
+    for (const attachmentId of uploadedAttachments) {
+      try {
+        await deleteDriveItem(attachmentId);
+      } catch (cleanupError) {
+        cleanupErrors.push(cleanupError.message);
+      }
+    }
+    if (cleanupErrors.length) {
+      throw new Error(`${error.message} Replacement attachment cleanup also failed: ${cleanupErrors.join('; ')}`);
+    }
+    throw error;
+  }
+
   try {
     await deleteDriveItem(driveItem.id, driveItem.eTag);
   } catch (error) {
     throw new Error(`The updated entry was saved, but the original could not be removed. Both copies may appear; refresh the list before retrying. ${error.message}`);
   }
+
+  const retainedAttachmentIds = new Set(
+    Object.values(updatedEntry.values)
+      .filter((value) => value && typeof value === 'object' && typeof value.id === 'string')
+      .map((value) => value.id),
+  );
+  const obsoleteAttachmentIds = new Set(
+    Object.values(entry.values)
+      .filter((value) => value && typeof value === 'object' && typeof value.id === 'string' && !retainedAttachmentIds.has(value.id))
+      .map((value) => value.id),
+  );
+  const cleanupErrors = [];
+  for (const attachmentId of obsoleteAttachmentIds) {
+    try {
+      await deleteDriveItem(attachmentId);
+    } catch (error) {
+      cleanupErrors.push(error.message);
+    }
+  }
+  if (cleanupErrors.length) {
+    throw new Error(`The updated entry was saved, but unused attachments could not be removed: ${cleanupErrors.join('; ')}`);
+  }
+}
+
+export async function updateEntryDateTime(list, entry, value) {
+  const values = {};
+  for (const field of list.fields) {
+    if (Object.prototype.hasOwnProperty.call(entry.values, field.id)) values[field.id] = entry.values[field.id];
+  }
+  values[dateTimeFieldId] = value;
+  return updateEntry(list, entry, values);
 }
 
 export async function getAttachmentUrl(driveItemId) {
@@ -391,22 +520,45 @@ export async function createList(list) {
   }
 }
 
-export async function updateList(id, { name, description, fieldOrder }) {
+export async function updateList(id, { name, description, fields }) {
   if (!id) throw new Error('This list link is missing its ID.');
   if (typeof name !== 'string' || !name.trim()) throw new Error('A list name is required.');
   if (typeof description !== 'string') throw new Error('A list description must be text.');
-  if (!Array.isArray(fieldOrder)) throw new Error('The field order is invalid.');
+  if (!Array.isArray(fields)) throw new Error('The list fields are invalid.');
 
   const folder = await findListFolder(id);
   const currentList = validateList(await readListFile(folder.id), id);
   const fieldsById = new Map(currentList.fields.map((field) => [field.id, field]));
-  const uniqueFieldIds = new Set(fieldOrder);
+  const uniqueFieldIds = new Set(fields.map((field) => field?.id));
   if (
-    fieldOrder.length !== currentList.fields.length ||
-    uniqueFieldIds.size !== fieldOrder.length ||
-    fieldOrder.some((fieldId) => !fieldsById.has(fieldId))
+    uniqueFieldIds.size !== fields.length ||
+    fields.some((field) => (
+      !field ||
+      typeof field.id !== 'string' ||
+      !field.id ||
+      typeof field.label !== 'string' ||
+      !field.label.trim() ||
+      !supportedFieldTypes.has(field.type) ||
+      field.multiple !== false
+    ))
   ) {
-    throw new Error('List fields can only be reordered; their definitions must remain unchanged.');
+    throw new Error('The list contains an invalid or duplicate field definition.');
+  }
+  const dateTimeFields = fields.filter((field) => field.id === dateTimeFieldId);
+  if (
+    dateTimeFields.length !== 1 ||
+    dateTimeFields[0].label !== 'date-time' ||
+    dateTimeFields[0].type !== 'date-time' ||
+    dateTimeFields[0].multiple !== false
+  ) throw new Error('Every list must include the fixed date-time field.');
+
+  const labels = fields.map((field) => field.label.trim().toLocaleLowerCase());
+  if (new Set(labels).size !== labels.length) throw new Error('Field names must be unique within a list.');
+  for (const field of fields) {
+    const currentField = fieldsById.get(field.id);
+    if (currentField && (field.type !== currentField.type || field.multiple !== currentField.multiple)) {
+      throw new Error('Existing field types cannot be changed.');
+    }
   }
 
   const updatedList = {
@@ -414,7 +566,7 @@ export async function updateList(id, { name, description, fieldOrder }) {
     name: name.trim(),
     description: description.trim(),
     updatedAt: new Date().toISOString(),
-    fields: fieldOrder.map((fieldId) => fieldsById.get(fieldId)),
+    fields: fields.map((field) => ({ ...field, label: field.label.trim() })),
   };
   await saveListFile(folder.id, updatedList);
   return updatedList;

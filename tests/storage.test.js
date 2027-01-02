@@ -4,17 +4,17 @@ import { defaultDateTimeField, entryFileName } from '../app/src/entry-date.js';
 
 let graph;
 mock.module('../app/src/auth.js', { namedExports: { graphRequest: (...args) => graph(...args) } });
-const { createEntry, createList, loadEntries, updateEntryDateTime, updateList } = await import('../app/src/storage.js');
+const { createEntry, createList, loadEntries, updateEntry, updateEntryDateTime, updateList } = await import('../app/src/storage.js');
 
 const field = defaultDateTimeField();
 const list = { id: 'journal', fields: [field, { id: 'photo', label: 'Photo', type: 'photo', multiple: false }] };
 
-function fakeDrive() {
+function fakeDrive(initialList = list) {
   const files = new Map();
   let nextId = 1;
   let deleteFailure;
   let collideAtCommit = false;
-  let metadata = { ...list, name: 'Journal', description: '', schemaVersion: 1 };
+  let metadata = { ...initialList, name: 'Journal', description: '', schemaVersion: 1 };
   const json = (value) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
   const conflict = () => Object.assign(new Error('Conflict'), { status: 409 });
 
@@ -66,12 +66,66 @@ test('list creation rejects missing or renamed required field', async () => {
   await assert.rejects(createList({ fields: [{ ...field, label: 'Changed' }] }), /fixed date-time/);
 });
 
-test('list edits cannot remove or change the required field', async (t) => {
+test('list edits preserve entry values and entry edits can fill current fields or remove retired values', async (t) => {
+  const originalList = {
+    id: 'journal',
+    fields: [
+      field,
+      { id: 'notes', label: 'Notes', type: 'text', multiple: false },
+      { id: 'mood', label: 'Mood', type: 'text', multiple: false },
+    ],
+  };
+  fakeDrive(originalList);
+  t.after(() => mock.restoreAll());
+  const created = await createEntry(originalList, {
+    'date-time': '2026-12-31T10:00:00Z',
+    notes: 'Original notes',
+    mood: 'Calm',
+  }, {});
+  const updated = await updateList('journal', {
+    name: 'Journal',
+    description: '',
+    fields: [
+      field,
+      { id: 'notes', label: 'Reflection', type: 'text', multiple: false },
+      { id: 'rating', label: 'Rating', type: 'number', multiple: false },
+    ],
+  });
+  assert.deepEqual(updated.fields.map(({ id, label }) => ({ id, label })), [
+    { id: 'date-time', label: 'date-time' },
+    { id: 'notes', label: 'Reflection' },
+    { id: 'rating', label: 'Rating' },
+  ]);
+  assert.equal((await loadEntries(updated))[0].values.mood, created.values.mood);
+
+  const [entry] = await loadEntries(updated);
+  await assert.rejects(updateEntry(updated, entry, {
+    'date-time': entry.values['date-time'],
+    notes: 'Changed notes',
+    unknown: 'Not on the list',
+  }), /current list/);
+  await updateEntry(updated, entry, {
+    'date-time': entry.values['date-time'],
+    notes: 'Changed notes',
+    rating: 5,
+  }, {}, ['mood']);
+
+  const [edited] = await loadEntries(updated);
+  assert.equal(edited.id, created.id);
+  assert.equal(edited.values.notes, 'Changed notes');
+  assert.equal(edited.values.rating, 5);
+  assert.equal(Object.hasOwn(edited.values, 'mood'), false);
+});
+
+test('list edits cannot rename or remove the fixed date-time field or change existing types', async (t) => {
   fakeDrive();
   t.after(() => mock.restoreAll());
-  await assert.rejects(updateList('journal', { name: 'Journal', description: '', fieldOrder: ['photo'] }), /only be reordered/);
-  const updated = await updateList('journal', { name: 'Journal', description: '', fieldOrder: ['photo', 'date-time'] });
-  assert.deepEqual(updated.fields[1], field);
+  const updateFields = (fields) => updateList('journal', { name: 'Journal', description: '', fields });
+  await assert.rejects(updateFields([{ ...field, label: 'When' }]), /fixed date-time/);
+  await assert.rejects(updateFields([
+    field,
+    { id: 'photo', label: 'Photo', type: 'text', multiple: false },
+  ]), /types cannot be changed/);
 });
 
 test('entry creation uses sortable UTC names and never overwrites collisions', async (t) => {

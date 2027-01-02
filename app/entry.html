@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f7f2" />
-    <meta name="description" content="Add an entry to your private list." />
+    <meta name="description" content="Add or edit an entry in your private list." />
     <title>Add an entry — Little Things</title>
   </head>
   <body>
@@ -34,12 +34,13 @@
         <section id="entry-panel" class="entry-panel" hidden aria-labelledby="page-title">
           <a id="back-to-list" class="back-link" href="./">← Back to list</a>
           <div class="page-heading">
-            <p class="eyebrow">New entry</p>
+            <p id="entry-mode" class="eyebrow">New entry</p>
             <h1 id="page-title">Add entry</h1>
             <p id="entry-list-description" class="page-copy"></p>
           </div>
           <form id="entry-form" class="settings-form">
             <div id="entry-fields" class="entry-fields"></div>
+            <div id="retired-fields" class="retired-fields" hidden></div>
             <p id="timestamp-only-note" class="field-help" hidden>This list has no fields. Saving will create a timestamp-only entry.</p>
             <div class="form-actions">
               <a id="cancel-entry" class="button button-quiet" href="./">Cancel</a>

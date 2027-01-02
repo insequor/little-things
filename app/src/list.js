@@ -1,8 +1,7 @@
 import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
-import { getAttachmentUrl, loadEntries, loadList, updateEntryDateTime } from './storage.js';
-import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
+import { getAttachmentUrl, loadEntries, loadList } from './storage.js';
 import { navigate, runBusy } from './busy.js';
 
 const elements = {
@@ -112,14 +111,22 @@ async function makeEntryCard(entry, list) {
   let hasValues = false;
   let attachmentError = false;
   for (const field of list.fields) {
-    if (!Object.prototype.hasOwnProperty.call(entry.values, field.id)) continue;
-    hasValues = true;
-    const value = entry.values[field.id];
+    const hasValue = Object.prototype.hasOwnProperty.call(entry.values, field.id);
     const item = document.createElement('div');
-    item.className = 'entry-value';
+    item.className = hasValue ? 'entry-value' : 'entry-value entry-value-missing';
     const label = document.createElement('strong');
     label.textContent = field.label;
     item.append(label);
+    if (!hasValue) {
+      const missing = document.createElement('p');
+      missing.className = 'entry-value-text entry-missing-copy';
+      missing.textContent = 'No value was saved. This field may have been added after the entry was created.';
+      item.append(missing);
+      card.append(item);
+      continue;
+    }
+    hasValues = true;
+    const value = entry.values[field.id];
 
     if (field.type === 'photo' || field.type === 'audio') {
       try {
@@ -155,63 +162,38 @@ async function makeEntryCard(entry, list) {
     card.append(item);
   }
 
-  if (Object.prototype.hasOwnProperty.call(entry.values, dateTimeFieldId)) {
-    const form = document.createElement('form');
-    form.className = 'entry-date-editor';
-    form.hidden = true;
-    const label = document.createElement('label');
-    label.textContent = 'date-time';
-    const input = document.createElement('input');
-    input.type = 'datetime-local';
-    input.step = '0.001';
-    input.required = true;
-    input.value = localDateTimeInput(new Date(entry.values[dateTimeFieldId]));
-    const originalInputValue = input.value;
-    label.append(input);
-    const save = document.createElement('button');
-    save.type = 'submit';
-    save.className = 'button button-primary';
-    save.textContent = 'Save date-time';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'button button-quiet';
-    cancel.textContent = 'Cancel';
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'button button-quiet';
-    edit.textContent = 'Edit date-time';
-    edit.addEventListener('click', () => {
-      form.hidden = false;
-      edit.hidden = true;
-      input.focus();
-    });
-    cancel.addEventListener('click', () => {
-      form.hidden = true;
-      edit.hidden = false;
-      input.value = localDateTimeInput(new Date(entry.values[dateTimeFieldId]));
-    });
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      save.disabled = true;
-      cancel.disabled = true;
-      try {
-        const date = new Date(input.value);
-        if (Number.isNaN(date.getTime())) throw new Error('Enter a valid date and time.');
-        const value = input.value === originalInputValue ? entry.values[dateTimeFieldId] : date.toISOString();
-        await runBusy('Saving date-time…', async () => {
-          await updateEntryDateTime(list, entry, value);
-          showStatus('Date-time saved.');
-          await refreshList();
-        });
-      } catch (error) {
-        showStatus(`Could not update date-time. ${error.message}`, true);
-        save.disabled = false;
-        cancel.disabled = false;
-      }
-    });
-    form.append(label, save, cancel);
-    card.append(edit, form);
+  const listedFieldIds = new Set(list.fields.map((field) => field.id));
+  for (const [fieldId, value] of Object.entries(entry.values)) {
+    if (listedFieldIds.has(fieldId)) continue;
+    const item = document.createElement('div');
+    item.className = 'entry-value entry-value-retired';
+    const label = document.createElement('strong');
+    label.textContent = 'Removed field';
+    const details = document.createElement('div');
+    details.className = 'entry-retired-copy';
+    const id = document.createElement('small');
+    id.className = 'entry-retired-field-id';
+    id.textContent = fieldId;
+    const text = document.createElement('p');
+    text.className = 'entry-value-text';
+    if (value && typeof value === 'object') {
+      text.textContent = typeof value.id === 'string'
+        ? 'A saved attachment remains for this removed field.'
+        : 'A saved structured value remains for this removed field.';
+    } else {
+      const displayValue = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+      text.textContent = `Saved value: ${displayValue}`;
+    }
+    details.append(id, text);
+    item.append(label, details);
+    card.append(item);
   }
+
+  const edit = document.createElement('a');
+  edit.className = 'button button-quiet';
+  edit.textContent = 'Edit entry';
+  edit.href = `./entry.html?listId=${encodeURIComponent(list.id)}&entryId=${encodeURIComponent(entry.id)}`;
+  card.append(edit);
 
   if (!hasValues) {
     const empty = document.createElement('p');

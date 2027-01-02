@@ -264,3 +264,21 @@ Prepared child tasks under `lt-non`: `lt-non.3` requires and validates mobile ca
 - Reporting by entry date needs an explicit timezone policy because users may travel. Storing only UTC preserves the instant but does not by itself define which local calendar day a report should use; retaining the IANA timezone at entry time may be useful.
 - Date-prefixed filenames can support chronological ordering, but OneDrive folder listing does not provide a date-range `$filter`. A database stored as one OneDrive file would also need to be downloaded before client-side queries; it would not provide remote SQL querying.
 - Open questions: define whether reports group by the entry-time timezone, the user's current timezone, or a list-level timezone; decide what time/zone data to persist; and measure whether date-partitioned folders or index files are warranted before changing the per-entry JSON model.
+
+## 2027-01-01 — Editable list fields and entries
+
+- User requested adding, removing, and renaming list fields without changing existing entries, plus editing existing entry values and removing values for fields no longer on the list.
+- Accepted behavior: retained field IDs and types stay stable; the default date-time field cannot be renamed or removed. Obsolete values remain until explicitly removed during entry editing.
+- Unresolved questions: none for this change.
+
+## 2027-01-02 — Entry values follow the current list schema
+
+- User clarified that every entry should display and edit against the current list fields. Missing values need a visual cue and can be added to that entry; values for removed fields also need a visual cue and can be deleted.
+- This supersedes the earlier restriction against filling fields added after an entry was created. List edits still do not rewrite entry files.
+- Unresolved questions: none for this change.
+
+## 2027-01-02 — Shared add/edit entry form
+
+- User requested the same UI for adding and editing entries after noticing that duration controls differed.
+- Use the Add entry page and its existing field controls for both modes; edit mode preloads stored values and provides retired-value removal controls.
+- Unresolved questions: none for this change.

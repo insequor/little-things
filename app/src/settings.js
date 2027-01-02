@@ -117,64 +117,20 @@ function updateFieldOrderButtons() {
   });
 }
 
-function makeOrderedFieldRow(field) {
-  const row = document.createElement('div');
-  row.className = 'field-row field-row-readonly';
-  row.dataset.fieldId = field.id;
-
-  const label = document.createElement('span');
-  label.className = 'field-order-label';
-  label.textContent = field.label;
-
-  const type = document.createElement('span');
-  type.className = 'field-order-type';
-  const typeLabel = fieldTypes.find(([value]) => value === field.type)?.[1] || field.type;
-  type.textContent = typeLabel;
-
-  const actions = document.createElement('div');
-  actions.className = 'field-order-controls';
-  for (const [direction, glyph, verb] of [
-    [-1, '↑', 'up'],
-    [1, '↓', 'down'],
-  ]) {
-    const button = document.createElement('button');
-    button.className = 'button button-quiet field-order-button';
-    button.type = 'button';
-    button.textContent = glyph;
-    button.setAttribute('aria-label', `Move ${field.label} ${verb}`);
-    button.addEventListener('click', () => {
-      const rows = [...elements.fieldRows.querySelectorAll('.field-row')];
-      const index = rows.indexOf(row);
-      if (direction < 0 && index > 0) {
-        elements.fieldRows.insertBefore(row, rows[index - 1]);
-      } else if (direction > 0 && index < rows.length - 1) {
-        elements.fieldRows.insertBefore(rows[index + 1], row);
-      }
-      updateFieldOrderButtons();
-    });
-    actions.append(button);
-  }
-
-  row.append(label, type, actions);
-  return row;
-}
-
 function renderEditableList(list) {
   loadedList = list;
   document.title = `Edit ${list.name} — Little Things`;
   elements.pageTitle.textContent = 'Edit list';
-  elements.pageCopy.textContent = 'Update the name or description, and reorder fields. Existing field definitions cannot be changed here.';
+  elements.pageCopy.textContent = 'Update the name, description, or fields. Changes to fields do not change existing entries.';
   elements.name.value = list.name;
   elements.description.value = list.description;
   elements.idPreview.textContent = list.id;
   elements.idHelp.textContent = 'This ID is fixed and cannot be changed.';
-  elements.fieldListTitle.textContent = 'Field order';
-  elements.fieldHelp.textContent = list.fields.length
-    ? 'Field names and types stay unchanged. Use the arrows to change their order.'
-    : 'This list has no fields to reorder.';
-  elements.fieldRows.replaceChildren(...list.fields.map(makeOrderedFieldRow));
-  elements.defaultField.hidden = true;
-  elements.addField.hidden = true;
+  elements.fieldListTitle.textContent = 'Fields';
+  elements.fieldHelp.textContent = 'Rename or remove fields, or add fields for future entries. Existing field types cannot be changed.';
+  elements.fieldRows.replaceChildren(...list.fields.filter((field) => field.id !== 'date-time').map(makeFieldRow));
+  elements.defaultField.hidden = false;
+  elements.addField.hidden = false;
   elements.saveList.textContent = 'Save changes';
   elements.cancel.href = `./list.html?id=${encodeURIComponent(list.id)}`;
   updateFieldOrderButtons();
@@ -186,10 +142,10 @@ async function loadEditableList() {
   renderEditableList(list);
 }
 
-function makeFieldRow() {
+function makeFieldRow(field) {
   const row = document.createElement('div');
   row.className = 'field-row';
-  row.dataset.fieldId = crypto.randomUUID();
+  row.dataset.fieldId = field?.id || crypto.randomUUID();
 
   const labelField = document.createElement('label');
   labelField.className = 'field-row-name';
@@ -200,30 +156,70 @@ function makeFieldRow() {
   labelInput.maxLength = 80;
   labelInput.placeholder = 'For example, Meal type';
   labelInput.required = true;
+  labelInput.value = field?.label || '';
   labelField.append(labelText, labelInput);
 
-  const typeField = document.createElement('label');
-  typeField.className = 'field-row-type';
-  const typeText = document.createElement('span');
-  typeText.textContent = 'Type';
-  const typeSelect = document.createElement('select');
-  typeSelect.name = 'field-type';
-  for (const [value, label] of fieldTypes) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = label;
-    typeSelect.append(option);
+  let typeControl;
+  if (field) {
+    typeControl = document.createElement('span');
+    typeControl.className = 'field-order-type';
+    typeControl.textContent = fieldTypes.find(([value]) => value === field.type)?.[1] || field.type;
+    row.dataset.fieldType = field.type;
+  } else {
+    const typeField = document.createElement('label');
+    typeField.className = 'field-row-type';
+    const typeText = document.createElement('span');
+    typeText.textContent = 'Type';
+    const typeSelect = document.createElement('select');
+    typeSelect.name = 'field-type';
+    for (const [value, label] of fieldTypes) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      typeSelect.append(option);
+    }
+    typeField.append(typeText, typeSelect);
+    typeControl = typeField;
+    row.dataset.fieldType = typeSelect.value;
+    typeSelect.addEventListener('change', () => { row.dataset.fieldType = typeSelect.value; });
   }
-  typeField.append(typeText, typeSelect);
 
   const remove = document.createElement('button');
   remove.className = 'button button-remove';
   remove.type = 'button';
   remove.textContent = 'Remove';
-  remove.setAttribute('aria-label', 'Remove field');
+  remove.setAttribute('aria-label', `Remove ${field?.label || 'field'} field`);
   remove.addEventListener('click', () => row.remove());
 
-  row.append(labelField, typeField, remove);
+  if (editingListId) {
+    const actions = document.createElement('div');
+    actions.className = 'field-order-controls';
+    for (const [direction, glyph, verb] of [
+      [-1, '↑', 'up'],
+      [1, '↓', 'down'],
+    ]) {
+      const button = document.createElement('button');
+      button.className = 'button button-quiet field-order-button';
+      button.type = 'button';
+      button.textContent = glyph;
+      button.setAttribute('aria-label', `Move ${field?.label || 'field'} ${verb}`);
+      button.addEventListener('click', () => {
+        const rows = [...elements.fieldRows.querySelectorAll('.field-row')];
+        const index = rows.indexOf(row);
+        if (direction < 0 && index > 0) {
+          elements.fieldRows.insertBefore(row, rows[index - 1]);
+        } else if (direction > 0 && index < rows.length - 1) {
+          elements.fieldRows.insertBefore(rows[index + 1], row);
+        }
+        updateFieldOrderButtons();
+      });
+      actions.append(button);
+    }
+    row.append(labelField, typeControl, actions, remove);
+    updateFieldOrderButtons();
+  } else {
+    row.append(labelField, typeControl, remove);
+  }
   return row;
 }
 
@@ -241,6 +237,25 @@ function collectFields() {
     return field;
   })];
   const labels = fields.map((field) => field.label.toLowerCase());
+  if (new Set(labels).size !== labels.length) throw new Error('Field names must be unique within a list.');
+  return fields;
+}
+
+function collectEditedFields() {
+  if (!loadedList) throw new Error('The list could not be loaded. Return to your lists and try again.');
+  const existingFields = new Map(loadedList.fields.map((field) => [field.id, field]));
+  const fields = [defaultDateTimeField(), ...[...elements.fieldRows.querySelectorAll('.field-row')].map((row) => {
+    const label = row.querySelector('[name="field-name"]').value.trim();
+    const existing = existingFields.get(row.dataset.fieldId);
+    return {
+      id: row.dataset.fieldId,
+      label,
+      type: existing?.type || row.querySelector('[name="field-type"]').value,
+      multiple: false,
+    };
+  })];
+  if (fields.some((field) => !field.label)) throw new Error('Every field needs a name.');
+  const labels = fields.map((field) => field.label.toLocaleLowerCase());
   if (new Set(labels).size !== labels.length) throw new Error('Field names must be unique within a list.');
   return fields;
 }
@@ -280,7 +295,10 @@ elements.authButton.addEventListener('click', async () => {
 
 elements.welcomeSignin.addEventListener('click', handleSignIn);
 elements.name.addEventListener('input', updateIdPreview);
-elements.addField.addEventListener('click', () => elements.fieldRows.append(makeFieldRow()));
+elements.addField.addEventListener('click', () => {
+  elements.fieldRows.append(makeFieldRow());
+  if (editingListId) updateFieldOrderButtons();
+});
 
 async function saveList() {
   elements.saveList.disabled = true;
@@ -291,7 +309,7 @@ async function saveList() {
       const updatedList = await updateList(editingListId, {
         name: elements.name.value.trim(),
         description: elements.description.value.trim(),
-        fieldOrder: [...elements.fieldRows.querySelectorAll('.field-row')].map((row) => row.dataset.fieldId),
+        fields: collectEditedFields(),
       });
       navigate(`./list.html?id=${encodeURIComponent(updatedList.id)}`);
       return;
