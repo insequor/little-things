@@ -1,12 +1,13 @@
 import { graphRequest } from './auth.js';
 import { dateTimeFieldId, entryDateTime, entryFileName } from './entry-date.js';
 import { formatDuration } from './duration.js';
+import { isQuantityUnit } from './quantity.js';
 
 const listsFolderName = 'lists';
 const metadataFileName = 'list.json';
 const maxPhotoBytes = 4 * 1024 * 1024;
 const maxAudioBytes = 25 * 1024 * 1024;
-const supportedFieldTypes = new Set(['text', 'number', 'date-time', 'duration', 'boolean', 'photo', 'audio']);
+const supportedFieldTypes = new Set(['text', 'number', 'quantity', 'date-time', 'duration', 'boolean', 'photo', 'audio']);
 
 async function getDriveItem(path) {
   const response = await graphRequest(path);
@@ -106,6 +107,16 @@ function validateList(list, expectedId) {
   ))) {
     throw new Error(`The list "${expectedId}" contains an invalid field definition.`);
   }
+  if (list.fields.some((field) => (
+    field.type === 'quantity' &&
+    (
+      typeof field.measure !== 'string' ||
+      typeof field.unit !== 'string' ||
+      !isQuantityUnit(field.measure, field.unit)
+    )
+  ))) {
+    throw new Error(`The list "${expectedId}" contains an invalid quantity field definition.`);
+  }
   return list;
 }
 
@@ -183,6 +194,16 @@ function normalizeEntryValues(list, values) {
       normalized[field.id] = value;
     } else if (field.type === 'boolean' && typeof value === 'boolean') {
       normalized[field.id] = value;
+    } else if (
+      field.type === 'quantity' &&
+      value &&
+      typeof value === 'object' &&
+      typeof value.unit === 'string' &&
+      typeof value.value === 'number' &&
+      Number.isFinite(value.value) &&
+      isQuantityUnit(field.measure, value.unit)
+    ) {
+      normalized[field.id] = { value: value.value, unit: value.unit };
     } else if (field.type === 'photo' || field.type === 'audio') {
       throw new Error(`${field.label} must be uploaded as an attachment.`);
     } else {
@@ -492,6 +513,18 @@ export async function createList(list) {
   if (dateTimeFields.length !== 1 || dateTimeFields[0].label !== 'date-time' || dateTimeFields[0].type !== 'date-time' || dateTimeFields[0].multiple !== false) {
     throw new Error('Every list must include the fixed date-time field.');
   }
+  if (
+    list.fields.some((field) => (
+      field.type === 'quantity' &&
+      (
+        typeof field.measure !== 'string' ||
+        typeof field.unit !== 'string' ||
+        !isQuantityUnit(field.measure, field.unit)
+      )
+    ))
+  ) {
+    throw new Error('The list contains an invalid quantity field definition.');
+  }
   const appRoot = await getDriveItem('/me/drive/special/approot');
   const listsFolder = await getOrCreateFolder(appRoot.id, listsFolderName);
   let listFolder;
@@ -539,7 +572,15 @@ export async function updateList(id, { name, description, fields }) {
       typeof field.label !== 'string' ||
       !field.label.trim() ||
       !supportedFieldTypes.has(field.type) ||
-      field.multiple !== false
+      field.multiple !== false ||
+      (
+        field.type === 'quantity' &&
+        (
+          typeof field.measure !== 'string' ||
+          typeof field.unit !== 'string' ||
+          !isQuantityUnit(field.measure, field.unit)
+        )
+      )
     ))
   ) {
     throw new Error('The list contains an invalid or duplicate field definition.');

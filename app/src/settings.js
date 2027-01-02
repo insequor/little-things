@@ -4,6 +4,7 @@ import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { createList, loadList, loadLists, updateList } from './storage.js';
 import { defaultDateTimeField } from './entry-date.js';
 import { navigate, runBusy } from './busy.js';
+import { isQuantityUnit, quantityMeasures, quantityUnits } from './quantity.js';
 
 const editingListId = new URLSearchParams(window.location.search).get('id');
 const elements = {
@@ -33,6 +34,7 @@ const elements = {
 const fieldTypes = [
   ['text', 'Text'],
   ['number', 'Number'],
+  ['quantity', 'Quantity'],
   ['date-time', 'Date / time'],
   ['duration', 'Duration'],
   ['boolean', 'Yes / no'],
@@ -184,6 +186,55 @@ function makeFieldRow(field) {
     typeSelect.addEventListener('change', () => { row.dataset.fieldType = typeSelect.value; });
   }
 
+  const quantityControl = document.createElement('div');
+  quantityControl.className = 'field-row-unit';
+  quantityControl.hidden = (field?.type || typeControl.querySelector?.('select')?.value) !== 'quantity';
+
+  const measureSelect = document.createElement('select');
+  measureSelect.name = 'quantity-measure';
+  measureSelect.setAttribute('aria-label', 'Quantity measure');
+  const measureLabel = document.createElement('span');
+  measureLabel.textContent = 'Measure';
+  const measureField = document.createElement('label');
+  measureField.append(measureLabel, measureSelect);
+
+  const unitSelect = document.createElement('select');
+  unitSelect.name = 'quantity-unit';
+  unitSelect.setAttribute('aria-label', 'Preferred quantity unit');
+  const unitLabel = document.createElement('span');
+  unitLabel.textContent = 'Preferred unit';
+  const unitField = document.createElement('label');
+  unitField.append(unitLabel, unitSelect);
+
+  function populateUnits(measure, preferredUnit) {
+    unitSelect.replaceChildren(...quantityUnits(measure).map(({ abbr, name }) => {
+      const option = document.createElement('option');
+      option.value = abbr;
+      option.textContent = name;
+      return option;
+    }));
+    unitSelect.value = preferredUnit && isQuantityUnit(measure, preferredUnit) ? preferredUnit : unitSelect.value;
+  }
+
+  const measures = quantityMeasures();
+  measureSelect.replaceChildren(...measures.map((measure) => {
+    const option = document.createElement('option');
+    option.value = measure;
+    option.textContent = measure.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
+    return option;
+  }));
+  if (field?.measure) measureSelect.value = field.measure;
+  populateUnits(measureSelect.value, field?.unit);
+  measureSelect.addEventListener('change', () => populateUnits(measureSelect.value));
+  quantityControl.append(measureField, unitField);
+
+  if (!field) {
+    const typeSelect = typeControl.querySelector('select');
+    typeSelect.addEventListener('change', () => {
+      quantityControl.hidden = typeSelect.value !== 'quantity';
+    });
+  }
+
   const remove = document.createElement('button');
   remove.className = 'button button-remove';
   remove.type = 'button';
@@ -215,10 +266,10 @@ function makeFieldRow(field) {
       });
       actions.append(button);
     }
-    row.append(labelField, typeControl, actions, remove);
+    row.append(labelField, typeControl, quantityControl, actions, remove);
     updateFieldOrderButtons();
   } else {
-    row.append(labelField, typeControl, remove);
+    row.append(labelField, typeControl, quantityControl, remove);
   }
   return row;
 }
@@ -234,6 +285,11 @@ function collectFields() {
       type,
       multiple: false,
     };
+    if (type === 'quantity') {
+      field.measure = row.querySelector('[name="quantity-measure"]').value;
+      field.unit = row.querySelector('[name="quantity-unit"]').value;
+      if (!isQuantityUnit(field.measure, field.unit)) throw new Error(`${label} needs a valid quantity unit.`);
+    }
     return field;
   })];
   const labels = fields.map((field) => field.label.toLowerCase());
@@ -247,12 +303,18 @@ function collectEditedFields() {
   const fields = [defaultDateTimeField(), ...[...elements.fieldRows.querySelectorAll('.field-row')].map((row) => {
     const label = row.querySelector('[name="field-name"]').value.trim();
     const existing = existingFields.get(row.dataset.fieldId);
-    return {
+    const field = {
       id: row.dataset.fieldId,
       label,
       type: existing?.type || row.querySelector('[name="field-type"]').value,
       multiple: false,
     };
+    if (field.type === 'quantity') {
+      field.measure = row.querySelector('[name="quantity-measure"]').value;
+      field.unit = row.querySelector('[name="quantity-unit"]').value;
+      if (!isQuantityUnit(field.measure, field.unit)) throw new Error(`${label} needs a valid quantity unit.`);
+    }
+    return field;
   })];
   if (fields.some((field) => !field.label)) throw new Error('Every field needs a name.');
   const labels = fields.map((field) => field.label.toLocaleLowerCase());

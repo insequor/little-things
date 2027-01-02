@@ -282,3 +282,9 @@ Prepared child tasks under `lt-non`: `lt-non.3` requires and validates mobile ca
 - User requested the same UI for adding and editing entries after noticing that duration controls differed.
 - Use the Add entry page and its existing field controls for both modes; edit mode preloads stored values and provides retired-value removal controls.
 - Unresolved questions: none for this change.
+
+## 2027-01-02 — Quantity field support
+
+- Implement quantity fields using `convert-units` with the supported measure and a preferred unit in list metadata.
+- Entry quantities retain the selected unit and numeric value instead of being converted automatically.
+- Unresolved questions: conversion-based totals or report comparisons are deferred until a reporting need is defined.

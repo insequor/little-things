@@ -3,6 +3,7 @@ import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
 import { getAttachmentUrl, loadEntries, loadList } from './storage.js';
 import { navigate, runBusy } from './busy.js';
+import { formatQuantity } from './quantity.js';
 
 const elements = {
   authButton: document.querySelector('#auth-button'),
@@ -28,6 +29,7 @@ const typeLabels = {
   number: 'Number',
   'date-time': 'Date / time',
   duration: 'Duration',
+  quantity: 'Quantity',
   boolean: 'Yes / no',
   photo: 'Photo',
   audio: 'Audio',
@@ -68,7 +70,9 @@ function renderList(list) {
     const name = document.createElement('strong');
     name.textContent = field.label;
     const type = document.createElement('span');
-    type.textContent = typeLabels[field.type] || field.type;
+    type.textContent = field.type === 'quantity'
+      ? `Quantity · ${field.measure} · ${field.unit}`
+      : (typeLabels[field.type] || field.type);
     item.append(name, type);
     return item;
   });
@@ -83,6 +87,7 @@ function renderList(list) {
 
 function formatValue(field, value) {
   if (field.type === 'boolean') return value ? 'Yes' : 'No';
+  if (field.type === 'quantity') return formatQuantity(value);
   if (field.type === 'date-time') {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
