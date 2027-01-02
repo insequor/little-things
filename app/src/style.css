@@ -119,10 +119,19 @@ main { min-height: calc(100vh - 160px); }
 .entry-card-header { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .entry-card-header h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 500; }
 .entry-card-header time { color: #8a9387; font-size: 11px; }
-.entry-date-editor { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
-.entry-date-editor label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
-.entry-date-editor input { min-height: 42px; border: 1px solid var(--line); border-radius: 5px; padding: 8px; color: var(--ink); background: white; }
+.entry-edit-form { display: grid; gap: 15px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.entry-edit-form .entry-field input, .entry-edit-form .entry-field select, .entry-edit-form .entry-field textarea { max-width: 520px; }
+.entry-clear-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+.entry-field .entry-clear-label { margin: 8px 0 0; }
+.entry-clear-value { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
+.entry-edit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .entry-value { display: grid; grid-template-columns: minmax(100px, .35fr) minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 0 0; }
+.entry-value-missing { border-left: 3px solid #d5bd79; padding-left: 10px; }
+.entry-value-retired { border-left: 3px solid #d9a69b; padding-left: 10px; }
+.entry-missing-copy { color: #806b43; }
+.entry-retired-copy { display: grid; gap: 4px; }
+.entry-retired-field-id { color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.entry-field-missing { color: #806b43; }
 .entry-value > strong { padding-top: 3px; font-size: 12px; }
 .entry-value-text { margin: 0; color: #586258; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry-photo { grid-column: 2; display: block; width: min(100%, 360px); max-height: 260px; border-radius: 6px; background: #edf0e9; object-fit: contain; object-position: left center; }
