@@ -2,7 +2,7 @@ import './style.css';
 import './brand.js';
 import { formatDurationParts } from './duration.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
-import { createEntry, loadList } from './storage.js';
+import { createEntry, getAttachmentUrl, loadEntries, loadList, updateEntry } from './storage.js';
 import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
 import { navigate, runBusy } from './busy.js';
 
@@ -18,16 +18,19 @@ const audioExtensions = {
 const elements = {
   authButton: document.querySelector('#auth-button'),
   welcomeSignin: document.querySelector('#welcome-signin'),
+  welcomeTitle: document.querySelector('#welcome-title'),
   accountLabel: document.querySelector('#account-label'),
   setupNotice: document.querySelector('#setup-notice'),
   signedOutPanel: document.querySelector('#signed-out-panel'),
   entryPanel: document.querySelector('#entry-panel'),
+  mode: document.querySelector('#entry-mode'),
   title: document.querySelector('#page-title'),
   description: document.querySelector('#entry-list-description'),
   back: document.querySelector('#back-to-list'),
   cancel: document.querySelector('#cancel-entry'),
   form: document.querySelector('#entry-form'),
   fields: document.querySelector('#entry-fields'),
+  retiredFields: document.querySelector('#retired-fields'),
   timestampOnlyNote: document.querySelector('#timestamp-only-note'),
   saveEntry: document.querySelector('#save-entry'),
   status: document.querySelector('#status-message'),
@@ -40,6 +43,7 @@ const elements = {
 };
 
 let activeList;
+let activeEntry;
 let cameraStream;
 let cameraRequestId = 0;
 let activeCameraFieldId;
@@ -47,6 +51,9 @@ let recordingState;
 const fieldMedia = new Map();
 const selectedFiles = new Map();
 const previewUrls = new Map();
+const entryId = new URLSearchParams(window.location.search).get('entryId');
+
+elements.welcomeTitle.textContent = entryId ? 'Sign in to edit this entry.' : 'Sign in to add an entry.';
 
 function showStatus(message, isError = false) {
   elements.status.textContent = message;
@@ -115,6 +122,7 @@ function setSelectedFile(fieldId, file) {
 
   revokePreview(fieldId);
   selectedFiles.set(fieldId, file);
+  if (controls.removeExisting) controls.removeExisting.checked = false;
   controls.clearButton.disabled = false;
   if (field.type === 'audio') {
     const url = URL.createObjectURL(file);
@@ -153,15 +161,17 @@ function makeButton(text, className, label) {
   return button;
 }
 
-function makeMediaField(field, wrapper) {
+function makeMediaField(field, wrapper, entry, hasExistingValue) {
   const title = document.createElement('p');
   title.className = 'entry-field-label';
   title.textContent = field.label;
 
   const controls = {
     field,
+    hasExistingValue,
     fileInput: document.createElement('input'),
     status: document.createElement('p'),
+    existingPreview: document.createElement('div'),
     clearButton: makeButton('Remove file', 'button button-remove'),
   };
   controls.fileInput.type = 'file';
@@ -170,8 +180,22 @@ function makeMediaField(field, wrapper) {
   if (field.type === 'photo') controls.fileInput.setAttribute('capture', 'environment');
   controls.status.className = 'entry-field-help';
   controls.status.setAttribute('role', 'status');
+  controls.existingPreview.className = 'entry-existing-preview';
+  controls.existingPreview.hidden = !hasExistingValue;
   controls.clearButton.disabled = true;
   controls.clearButton.addEventListener('click', () => clearSelectedFile(field.id));
+  if (hasExistingValue) {
+    controls.removeExisting = document.createElement('input');
+    controls.removeExisting.type = 'checkbox';
+    controls.removeExisting.className = 'entry-clear-value';
+    const removeLabel = document.createElement('label');
+    removeLabel.className = 'entry-clear-label';
+    removeLabel.append(controls.removeExisting, document.createTextNode('Remove existing attachment'));
+    controls.removeExistingLabel = removeLabel;
+  } else if (entry) {
+    controls.status.classList.add('entry-field-missing');
+    controls.status.textContent = 'No value is saved for this entry. Choose a file to add an attachment.';
+  }
 
   const fileLabel = document.createElement('label');
   fileLabel.className = 'button button-secondary file-picker';
@@ -195,7 +219,7 @@ function makeMediaField(field, wrapper) {
     controls.takePhotoButton = makeButton('Take photo', 'button button-secondary');
     controls.takePhotoButton.addEventListener('click', () => openCamera(field.id));
     actions.append(controls.takePhotoButton);
-    wrapper.append(title, actions, controls.photoPreview, controls.status, controls.clearButton);
+    wrapper.append(title, actions, controls.existingPreview, controls.photoPreview, controls.status, controls.clearButton);
   } else {
     controls.recordButton = makeButton('Record audio', 'button button-secondary');
     controls.stopButton = makeButton('Stop recording', 'button button-quiet');
@@ -208,18 +232,20 @@ function makeMediaField(field, wrapper) {
     controls.recordButton.addEventListener('click', () => startAudioRecording(field.id));
     controls.stopButton.addEventListener('click', stopAudioRecording);
     actions.append(controls.recordButton, controls.stopButton);
-    wrapper.append(title, actions, controls.audioPreview, controls.status, controls.clearButton);
+    wrapper.append(title, actions, controls.existingPreview, controls.audioPreview, controls.status, controls.clearButton);
   }
 
+  if (controls.removeExistingLabel) wrapper.append(controls.removeExistingLabel);
   fieldMedia.set(field.id, controls);
 }
 
-function makeEntryField(field) {
+function makeEntryField(field, entry) {
   const wrapper = document.createElement('div');
   wrapper.className = 'entry-field';
+  const hasValue = Boolean(entry && Object.prototype.hasOwnProperty.call(entry.values, field.id));
 
   if (field.type === 'photo' || field.type === 'audio') {
-    makeMediaField(field, wrapper);
+    makeMediaField(field, wrapper, entry, hasValue);
     return wrapper;
   }
 
@@ -240,13 +266,13 @@ function makeEntryField(field) {
   } else if (field.type === 'date-time') {
     control = document.createElement('input');
     control.type = 'datetime-local';
+    control.step = '0.001';
     if (field.id === dateTimeFieldId) {
-      control.step = '0.001';
-      control.value = localDateTimeInput(new Date());
+      if (!entry) control.value = localDateTimeInput(new Date());
       control.required = true;
-      control.addEventListener('input', () => { control.dataset.edited = 'true'; });
+      if (!entry) control.addEventListener('input', () => { control.dataset.edited = 'true'; });
     } else {
-      control.value = localDateTimeInput(new Date()).slice(0, 16);
+      if (!entry) control.value = localDateTimeInput(new Date()).slice(0, 16);
     }
   } else if (field.type === 'duration') {
     control = document.createElement('div');
@@ -304,12 +330,34 @@ function makeEntryField(field) {
   control.id = `entry-field-${field.id}`;
   control.dataset.fieldId = field.id;
   control.classList.add('entry-value-control');
+  if (entry && hasValue) {
+    const value = entry.values[field.id];
+    if (field.type === 'duration') {
+      const [clock, milliseconds = ''] = String(value).split('.');
+      const [hours = '', minutes = '', seconds = ''] = clock.split(':');
+      const parts = [hours, minutes, seconds, milliseconds];
+      [...control.querySelectorAll('input')].forEach((input, index) => {
+        input.value = parts[index];
+      });
+    } else if (field.type === 'date-time') {
+      control.value = localDateTimeInput(new Date(value));
+      if (field.id === dateTimeFieldId) control.dataset.edited = 'true';
+    } else {
+      control.value = String(value);
+    }
+  }
   wrapper.append(label, control);
   if (helpText) {
     const help = document.createElement('p');
     help.className = 'entry-field-help';
     help.textContent = helpText;
     wrapper.append(help);
+  }
+  if (entry && !hasValue) {
+    const missing = document.createElement('p');
+    missing.className = 'entry-field-help entry-field-missing';
+    missing.textContent = 'No value is saved for this entry. Enter a value to add it.';
+    wrapper.append(missing);
   }
   return wrapper;
 }
@@ -588,43 +636,118 @@ function setSignedIn(account) {
     resetCaptures();
     elements.form.reset();
     elements.fields.replaceChildren();
+    elements.retiredFields.replaceChildren();
+    elements.retiredFields.hidden = true;
     fieldMedia.clear();
     activeList = undefined;
+    activeEntry = undefined;
   }
 }
 
-function renderList(list) {
+async function renderList(list, entry) {
   activeList = list;
+  activeEntry = entry;
   resetCaptures();
   fieldMedia.clear();
-  document.title = `Add entry to ${list.name} — Little Things`;
-  elements.title.textContent = `Add to ${list.name}`;
+  document.title = `${entry ? 'Edit entry' : 'Add entry'} — ${list.name} — Little Things`;
+  elements.mode.textContent = entry ? 'Edit entry' : 'New entry';
+  elements.title.textContent = entry ? `Edit entry in ${list.name}` : `Add to ${list.name}`;
   elements.description.textContent = list.description;
   const url = listUrl(list.id);
   elements.back.href = url;
   elements.cancel.href = url;
-  elements.fields.replaceChildren(...list.fields.map(makeEntryField));
-  elements.timestampOnlyNote.hidden = list.fields.length > 0;
+  elements.saveEntry.textContent = entry ? 'Save changes' : 'Save entry';
+  elements.fields.replaceChildren(...list.fields.map((field) => makeEntryField(field, entry)));
+  elements.timestampOnlyNote.hidden = Boolean(entry) || list.fields.length > 0;
+
+  const listedFieldIds = new Set(list.fields.map((field) => field.id));
+  const retiredFieldIds = entry
+    ? Object.keys(entry.values).filter((fieldId) => !listedFieldIds.has(fieldId))
+    : [];
+  elements.retiredFields.replaceChildren();
+  elements.retiredFields.hidden = retiredFieldIds.length === 0;
+  if (retiredFieldIds.length) {
+    const retiredSection = document.createElement('fieldset');
+    retiredSection.className = 'retired-field-list';
+    const title = document.createElement('legend');
+    title.textContent = 'Retired fields';
+    const help = document.createElement('p');
+    help.className = 'field-help';
+    help.textContent = 'These values belong to fields no longer on this list. Check any you want to delete from this entry.';
+    retiredSection.append(title, help);
+    for (const fieldId of retiredFieldIds) {
+      const label = document.createElement('label');
+      label.className = 'entry-clear-label';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.removedFieldId = fieldId;
+      const fieldValue = entry.values[fieldId];
+      const displayValue = fieldValue && typeof fieldValue === 'object'
+        ? (typeof fieldValue.id === 'string' ? 'Saved attachment' : 'Saved structured value')
+        : String(fieldValue);
+      label.append(checkbox, document.createTextNode(`Delete ${fieldId}: ${displayValue}`));
+      retiredSection.append(label);
+    }
+    elements.retiredFields.append(retiredSection);
+  }
+
+  for (const field of list.fields) {
+    if ((field.type !== 'photo' && field.type !== 'audio') || !entry || !Object.prototype.hasOwnProperty.call(entry.values, field.id)) continue;
+    const controls = fieldMedia.get(field.id);
+    try {
+      const url = await getAttachmentUrl(entry.values[field.id].id);
+      if (field.type === 'photo') {
+        const image = document.createElement('img');
+        image.className = 'entry-photo-input-preview';
+        image.alt = `Current ${field.label}`;
+        image.src = url;
+        controls.existingPreview.append(image);
+      } else {
+        const audio = document.createElement('audio');
+        audio.className = 'entry-audio-preview';
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.src = url;
+        controls.existingPreview.append(audio);
+      }
+    } catch (error) {
+      setFieldStatus(field.id, `Current attachment preview unavailable. ${error.message}`, true);
+    }
+  }
   updateRecordingControls();
 }
 
 function collectEntryData(list) {
   const values = {};
   const files = {};
+  const removedFieldIds = [...elements.retiredFields.querySelectorAll('[data-removed-field-id]:checked')]
+    .map((input) => input.dataset.removedFieldId);
   const controls = new Map(
     [...elements.fields.querySelectorAll('.entry-value-control')].map((control) => [control.dataset.fieldId, control]),
   );
 
   for (const field of list.fields) {
     if (field.type === 'photo' || field.type === 'audio') {
-      if (selectedFiles.has(field.id)) files[field.id] = selectedFiles.get(field.id);
+      const mediaControls = fieldMedia.get(field.id);
+      if (selectedFiles.has(field.id)) {
+        files[field.id] = selectedFiles.get(field.id);
+        if (activeEntry) values[field.id] = true;
+      } else if (
+        activeEntry &&
+        Object.prototype.hasOwnProperty.call(activeEntry.values, field.id) &&
+        !mediaControls.removeExisting.checked
+      ) {
+        values[field.id] = true;
+      }
       continue;
     }
 
     const control = controls.get(field.id);
     if (!control) throw new Error(`Could not read the "${field.label}" field.`);
     if (field.type === 'duration') {
-      const parts = [...control.querySelectorAll('input')].map((input) => input.value);
+      const inputs = [...control.querySelectorAll('input')];
+      const parts = inputs.map((input) => input.value);
+      if (activeEntry && parts.every((part) => !part.trim())) continue;
       const duration = formatDurationParts(...parts);
       if (!duration) throw new Error(`${field.label} must contain valid hours, minutes, seconds, and milliseconds.`);
       values[field.id] = duration;
@@ -640,7 +763,7 @@ function collectEntryData(list) {
       if (!Number.isFinite(number)) throw new Error(`${field.label} must be a valid number.`);
       values[field.id] = number;
     } else if (field.type === 'date-time') {
-      if (field.id === dateTimeFieldId && !control.dataset.edited) continue;
+      if (field.id === dateTimeFieldId && !activeEntry && !control.dataset.edited) continue;
       const date = new Date(control.value);
       if (Number.isNaN(date.getTime())) throw new Error(`${field.label} must be a valid date and time.`);
       values[field.id] = date.toISOString();
@@ -650,13 +773,20 @@ function collectEntryData(list) {
       throw new Error(`The field type "${field.type}" is not supported.`);
     }
   }
-  return { values, files };
+  return { values, files, removedFieldIds };
 }
 
 async function refreshList() {
-  const id = new URLSearchParams(window.location.search).get('listId');
+  const query = new URLSearchParams(window.location.search);
+  const id = query.get('listId');
   try {
-    renderList(await loadList(id));
+    const list = await loadList(id);
+    let entry;
+    if (query.has('entryId')) {
+      entry = (await loadEntries(list)).find((candidate) => candidate.id === query.get('entryId'));
+      if (!entry) throw new Error('This entry could not be found in the selected list.');
+    }
+    await renderList(list, entry);
   } catch (error) {
     showStatus(error.message, true);
   }
@@ -711,15 +841,19 @@ elements.form.addEventListener('submit', async (event) => {
   }
 
   elements.saveEntry.disabled = true;
-  showStatus('Saving your entry and attachments to OneDrive…');
+  showStatus(activeEntry ? 'Saving your entry changes to OneDrive…' : 'Saving your entry and attachments to OneDrive…');
   try {
-    const { values, files } = collectEntryData(activeList);
-    await runBusy('Saving your entry to OneDrive…', async () => {
-      await createEntry(activeList, values, files);
+    const { values, files, removedFieldIds } = collectEntryData(activeList);
+    await runBusy(activeEntry ? 'Saving entry changes to OneDrive…' : 'Saving your entry to OneDrive…', async () => {
+      if (activeEntry) {
+        await updateEntry(activeList, activeEntry, values, files, removedFieldIds);
+      } else {
+        await createEntry(activeList, values, files);
+      }
       navigate(listUrl(activeList.id));
     });
   } catch (error) {
-    showStatus(`Could not save the entry. ${error.message}`, true);
+    showStatus(`Could not ${activeEntry ? 'update' : 'save'} the entry. ${error.message}`, true);
   } finally {
     elements.saveEntry.disabled = false;
   }

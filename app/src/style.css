@@ -119,12 +119,15 @@ main { min-height: calc(100vh - 160px); }
 .entry-card-header { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .entry-card-header h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 500; }
 .entry-card-header time { color: #8a9387; font-size: 11px; }
-.entry-edit-form { display: grid; gap: 15px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.entry-edit-form .entry-field input, .entry-edit-form .entry-field select, .entry-edit-form .entry-field textarea { max-width: 520px; }
 .entry-clear-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
 .entry-field .entry-clear-label { margin: 8px 0 0; }
 .entry-clear-value { width: 16px; height: 16px; margin: 0; accent-color: var(--green); }
-.entry-edit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.entry-existing-preview { margin-top: 10px; }
+.entry-existing-preview[hidden] { display: none; }
+.retired-fields { margin-top: 18px; }
+.retired-field-list { min-width: 0; margin: 0; padding: 14px; border: 1px solid #d9a69b; border-radius: 7px; }
+.retired-field-list legend { padding: 0 5px; font-size: 12px; font-weight: 600; }
+.retired-field-list .entry-clear-label { margin-top: 8px; }
 .entry-value { display: grid; grid-template-columns: minmax(100px, .35fr) minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 0 0; }
 .entry-value-missing { border-left: 3px solid #d5bd79; padding-left: 10px; }
 .entry-value-retired { border-left: 3px solid #d9a69b; padding-left: 10px; }

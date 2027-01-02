@@ -1,8 +1,7 @@
 import './style.css';
 import './brand.js';
 import { initializeAuth, isAuthConfigured, signIn, signOut } from './auth.js';
-import { getAttachmentUrl, loadEntries, loadList, updateEntry } from './storage.js';
-import { dateTimeFieldId, localDateTimeInput } from './entry-date.js';
+import { getAttachmentUrl, loadEntries, loadList } from './storage.js';
 import { navigate, runBusy } from './busy.js';
 
 const elements = {
@@ -90,89 +89,6 @@ function formatValue(field, value) {
   }
   if (field.type === 'duration') return typeof value === 'string' ? value : String(value);
   return String(value);
-}
-
-function makeEntryEditField(field, value, hasValue) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'entry-field';
-  const label = document.createElement('label');
-  const input = document.createElement(field.type === 'text' ? 'textarea' : 'input');
-  input.id = `edit-entry-${field.id}`;
-  label.htmlFor = input.id;
-  label.textContent = field.label;
-  let clear;
-
-  if (field.type === 'text') {
-    input.rows = 2;
-    input.maxLength = 4000;
-    input.value = hasValue ? String(value) : '';
-  } else if (field.type === 'number') {
-    input.type = 'number';
-    input.step = 'any';
-    input.value = hasValue ? String(value) : '';
-  } else if (field.type === 'date-time') {
-    input.type = 'datetime-local';
-    input.step = '0.001';
-    input.required = field.id === dateTimeFieldId;
-    input.value = hasValue ? localDateTimeInput(new Date(value)) : '';
-  } else if (field.type === 'duration') {
-    input.type = 'text';
-    input.placeholder = 'HH:MM:SS.mmm';
-    input.value = hasValue ? String(value) : '';
-  } else if (field.type === 'boolean') {
-    const select = document.createElement('select');
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = 'Choose yes or no';
-    const yes = document.createElement('option');
-    yes.value = 'true';
-    yes.textContent = 'Yes';
-    const no = document.createElement('option');
-    no.value = 'false';
-    no.textContent = 'No';
-    select.append(placeholder, yes, no);
-    select.value = hasValue ? String(value) : '';
-    label.htmlFor = select.id = `edit-entry-${field.id}`;
-    wrapper.append(label, select);
-    if (!hasValue) {
-      const help = document.createElement('p');
-      help.className = 'entry-field-help entry-field-missing';
-      help.textContent = 'No value is saved for this field. Choose a value to add it to this entry.';
-      wrapper.append(help);
-    }
-    return { wrapper, input: select };
-  } else if (field.type === 'photo' || field.type === 'audio') {
-    input.type = 'file';
-    input.accept = field.type === 'photo' ? 'image/*' : 'audio/*';
-    wrapper.append(label, input);
-    if (hasValue) {
-      clear = document.createElement('input');
-      clear.type = 'checkbox';
-      clear.className = 'entry-clear-value';
-      const clearLabel = document.createElement('label');
-      clearLabel.className = 'entry-clear-label';
-      clearLabel.append(clear, document.createTextNode('Remove this attachment'));
-      wrapper.append(clearLabel);
-    }
-    const help = document.createElement('p');
-    help.className = 'entry-field-help';
-    help.textContent = hasValue
-      ? 'Choose a replacement or leave the file picker empty to keep the current attachment.'
-      : 'No value is saved for this field. Choose a file to add an attachment.';
-    wrapper.append(help);
-    return { wrapper, input, clear };
-  } else {
-    throw new Error(`The field type "${field.type}" cannot be edited.`);
-  }
-
-  wrapper.append(label, input);
-  if (!hasValue) {
-    const help = document.createElement('p');
-    help.className = 'entry-field-help entry-field-missing';
-    help.textContent = 'No value is saved for this field. Provide one to add it to this entry.';
-    wrapper.append(help);
-  }
-  return { wrapper, input };
 }
 
 async function makeEntryCard(entry, list) {
@@ -273,97 +189,11 @@ async function makeEntryCard(entry, list) {
     card.append(item);
   }
 
-  const edit = document.createElement('button');
-  edit.type = 'button';
+  const edit = document.createElement('a');
   edit.className = 'button button-quiet';
   edit.textContent = 'Edit entry';
-  const form = document.createElement('form');
-  form.className = 'entry-edit-form';
-  form.hidden = true;
-  const controls = new Map();
-  for (const field of list.fields) {
-    const hasValue = Object.prototype.hasOwnProperty.call(entry.values, field.id);
-    const control = makeEntryEditField(field, entry.values[field.id], hasValue);
-    controls.set(field.id, { ...control, field, hasValue });
-    form.append(control.wrapper);
-  }
-
-  for (const fieldId of Object.keys(entry.values).filter((id) => !listedFieldIds.has(id))) {
-    const label = document.createElement('label');
-    const remove = document.createElement('input');
-    remove.type = 'checkbox';
-    remove.dataset.removedFieldId = fieldId;
-    label.className = 'entry-clear-label';
-    label.append(remove, document.createTextNode(`Remove this retired field value (${fieldId})`));
-    form.append(label);
-  }
-
-  const actions = document.createElement('div');
-  actions.className = 'entry-edit-actions';
-  const save = document.createElement('button');
-  save.type = 'submit';
-  save.className = 'button button-primary';
-  save.textContent = 'Save entry';
-  const cancel = document.createElement('button');
-  cancel.type = 'button';
-  cancel.className = 'button button-quiet';
-  cancel.textContent = 'Cancel';
-  actions.append(save, cancel);
-  form.append(actions);
-  edit.addEventListener('click', () => {
-    form.hidden = false;
-    edit.hidden = true;
-  });
-  cancel.addEventListener('click', async () => {
-    await refreshList();
-  });
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    save.disabled = true;
-    cancel.disabled = true;
-    try {
-      const values = {};
-      const files = {};
-      for (const [fieldId, control] of controls) {
-        const { field, input, clear, hasValue } = control;
-        if (field.type === 'photo' || field.type === 'audio') {
-          if (input.files[0]) {
-            values[fieldId] = true;
-            files[fieldId] = input.files[0];
-          } else if (hasValue && !clear.checked) {
-            values[fieldId] = entry.values[fieldId];
-          }
-          continue;
-        }
-        if (!input.value.trim()) continue;
-        if (field.type === 'number') {
-          const number = Number(input.value);
-          if (!Number.isFinite(number)) throw new Error(`${field.label} must be a valid number.`);
-          values[fieldId] = number;
-        } else if (field.type === 'date-time') {
-          const date = new Date(input.value);
-          if (Number.isNaN(date.getTime())) throw new Error(`${field.label} must be a valid date and time.`);
-          values[fieldId] = date.toISOString();
-        } else if (field.type === 'boolean') {
-          values[fieldId] = input.value === 'true';
-        } else {
-          values[fieldId] = input.value.trim();
-        }
-      }
-      const removedFieldIds = [...form.querySelectorAll('[data-removed-field-id]:checked')]
-        .map((input) => input.dataset.removedFieldId);
-      await runBusy('Saving entry…', async () => {
-        await updateEntry(list, entry, values, files, removedFieldIds);
-        showStatus('Entry saved.');
-        await refreshList();
-      });
-    } catch (error) {
-      showStatus(`Could not update entry. ${error.message}`, true);
-      save.disabled = false;
-      cancel.disabled = false;
-    }
-  });
-  card.append(edit, form);
+  edit.href = `./entry.html?listId=${encodeURIComponent(list.id)}&entryId=${encodeURIComponent(entry.id)}`;
+  card.append(edit);
 
   if (!hasValues) {
     const empty = document.createElement('p');

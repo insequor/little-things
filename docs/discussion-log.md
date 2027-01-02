@@ -276,3 +276,9 @@ Prepared child tasks under `lt-non`: `lt-non.3` requires and validates mobile ca
 - User clarified that every entry should display and edit against the current list fields. Missing values need a visual cue and can be added to that entry; values for removed fields also need a visual cue and can be deleted.
 - This supersedes the earlier restriction against filling fields added after an entry was created. List edits still do not rewrite entry files.
 - Unresolved questions: none for this change.
+
+## 2027-01-02 — Shared add/edit entry form
+
+- User requested the same UI for adding and editing entries after noticing that duration controls differed.
+- Use the Add entry page and its existing field controls for both modes; edit mode preloads stored values and provides retired-value removal controls.
+- Unresolved questions: none for this change.
